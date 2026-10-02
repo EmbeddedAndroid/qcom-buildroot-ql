@@ -135,6 +135,7 @@ FIREHOSE="$(yaml_val firehose_program)"; FIREHOSE="${FIREHOSE:-prog_firehose_ddr
 RAWPROGRAM="$(yaml_val rawprogram)"
 PATCH="$(yaml_val patch)"
 SUBPATH="$(yaml_val path)"   # empty for the flat `make` tarballs; set for Yocto's own
+STORAGE="$(yaml_val storage)"; STORAGE="${STORAGE:-ufs}"   # ufs on kodiak/lemans, emmc on monaco
 [ -n "$RAWPROGRAM" ] || { echo "ERROR: no 'rawprogram:' found in $JOB_YAML" >&2; exit 1; }
 
 FN="$(basename "$TARBALL")"
@@ -237,7 +238,7 @@ sleep 8
 # --- 3. flash from inside the container -----------------------------------------
 # Extract the tarball under /lava-downloads, cd into the (optional) nested path,
 # and run qdl against the board's USB — same arg list the LAVA qdl boot action
-# would use. --storage ufs matches the YAML's `storage: ufs`. Wait for the board
+# would use, with the YAML's `storage:` (ufs when the YAML has none). Wait for the board
 # to enumerate in EDL (05c6:9008) first.
 #
 # The flash script is base64-encoded and run as `echo <b64> | base64 -d | bash`
@@ -247,12 +248,12 @@ CDPATH_CMD=""; [ -n "$SUBPATH" ] && CDPATH_CMD="cd '$SUBPATH' && "
 FLASH_SCRIPT="echo '--- waiting for EDL (05c6:9008) ---'
 for i in \$(seq 1 30); do lsusb | grep -q 05c6:9008 && break; sleep 2; done
 lsusb | grep 05c6 || true
-cd /lava-downloads && tar -xzf '$FN' && ${CDPATH_CMD}qdl --debug --storage ufs $FIREHOSE $RAWPROGRAM $PATCH
+cd /lava-downloads && tar -xzf '$FN' && ${CDPATH_CMD}qdl --debug --storage $STORAGE $FIREHOSE $RAWPROGRAM $PATCH
 echo QDL_EXIT=\$?"
 FLASH_B64="$(printf '%s' "$FLASH_SCRIPT" | base64 -w0)"
 RUN_CMD="echo $FLASH_B64 | base64 -d | bash"
 echo ">> [3/4] flashing in-container (timeout ${FLASH_TIMEOUT}s) ..."
-echo "   qdl --storage ufs $FIREHOSE $RAWPROGRAM $PATCH${SUBPATH:+   (path: $SUBPATH)}"
+echo "   qdl --storage $STORAGE $FIREHOSE $RAWPROGRAM $PATCH${SUBPATH:+   (path: $SUBPATH)}"
 FLASH_OUT="$(mcp run_in_session "$(jq -nc --arg s "$SESSION_ID" --argjson t "$FLASH_TIMEOUT" --arg c "$RUN_CMD" '{session_id:$s,timeout:$t,command:$c}')")"
 FLASH_TXT="$(jq_field "$FLASH_OUT" '.output // .stdout // .')"
 printf '%s\n' "$FLASH_TXT" | tail -30
@@ -319,18 +320,20 @@ else
     exit 1
   fi
 
-  # Fetch the static websocat binary into ~/.local/bin if the host does not have it.
-  if ! command -v websocat >/dev/null; then
-    echo "   websocat not found — fetching the static binary to ~/.local/bin ..."
+  # Fetch the static websocat binary for the host architecture into ~/.local/bin
+  # if the host has none, or one that does not run (another architecture's build).
+  if ! websocat --version >/dev/null 2>&1; then
+    ARCH="$(uname -m)"
+    echo "   no working websocat — fetching the $ARCH static binary to ~/.local/bin ..."
     mkdir -p "$HOME/.local/bin"
     WURL=""
     if command -v gh >/dev/null; then
       WURL="$(gh api repos/vi/websocat/releases/latest \
-        --jq '.assets[] | select(.name|test("x86_64-unknown-linux-musl$")) | .browser_download_url' \
+        --jq ".assets[] | select(.name|test(\"$ARCH-unknown-linux-musl\$\")) | .browser_download_url" \
         2>/dev/null | head -1)"
     fi
     if [ -z "$WURL" ]; then
-      WURL="https://github.com/vi/websocat/releases/download/v1.14.1/websocat.x86_64-unknown-linux-musl"
+      WURL="https://github.com/vi/websocat/releases/download/v1.14.1/websocat.$ARCH-unknown-linux-musl"
     fi
     if ! curl -fsSL "$WURL" -o "$HOME/.local/bin/websocat"; then
       echo "ERROR: could not download websocat (needed for the SSH gateway tunnel)." >&2
