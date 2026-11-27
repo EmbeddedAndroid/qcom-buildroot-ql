@@ -83,11 +83,13 @@
   <p class="lede">The discrete TPM of <a href="devel_lemans_security_dtpm.html">features/lemans/security/dtpm</a>, plus the pieces of an Arm DRTM (DEN0113) dynamic launch: TF-A BL31 as the dynamic configuration environment (DCE), Xen as the dynamically launched measured environment (DLME), and OP-TEE as the S-EL1 SPMC that owns the TPM and reaches Xen's guests over FF-A only.</p>
 
   <div class="rtd-note">
-    <strong>Branch:</strong> <code>features/lemans/security/dtpm-drtm</code>, a feature branch of
-    <a href="https://github.com/qualcomm-linux/qcom-buildroot">qcom-buildroot</a> on top of
-    <code>features/lemans/security/dtpm</code>. Its manifest takes Linux (on top of the dTPM kernel), TF-A, OP-TEE, Xen and the test
-    definitions from the <code>features/lemans/drtm</code> branch of each project, and <code>lemans.mk</code>
-    builds the FF-A firmware, BL31 with the DRTM service and the Xen boot by default.
+    <strong>Branch:</strong> <code>features/lemans/security/dtpm-drtm</code> of
+    <a href="https://github.com/qualcomm-linux/qcom-buildroot/tree/features/lemans/security/dtpm-drtm">qcom-buildroot</a>,
+    the development branch, on top of <code>features/lemans/security/dtpm</code>. Its <code>manifests/lemans.xml</code> pins every
+    project to a tested commit (each from the <code>features/lemans/drtm</code> branch of Linux, TF-A, OP-TEE, Xen, U-Boot and the
+    test definitions, and <code>build/</code> from this branch), and <code>lemans.mk</code> builds the FF-A firmware, BL31 with
+    the DRTM service and the Xen DLME launched by default. <code>docs/REPRODUCE-lemans-drtm.md</code> on that branch is the
+    step-by-step rebuild from a clean host.
   </div>
 
   <h2 id="building">Building it</h2>
@@ -99,13 +101,16 @@ repo sync -j4 --no-clone-bundle
 
 cd build
 make -j8 toolchains
-make all                  # OP-TEE SPMC, BL31 (SPMD + DRTM), U-Boot, Linux dom0, Buildroot, Xen, efi.bin
+make all                  # OP-TEE SPMC, BL31 (SPMD + DRTM), U-Boot, Linux dom0, Buildroot, Xen, dlme.img, efi.bin
 make bootimage            # tz.mbn + uefi.elf
 make flash-lava           # package + flash a lab board (lemans/lava/flash-lava-xen.yaml)
 
 # optional: a fingerprint every stage prints at boot
-make all bootimage LOCALVERSION=-mybuild-001</code></pre>
-  <div class="callout key"><span class="ct">XEN=n DRTM=n</span>gives back the plain OP-TEE boot of the dTPM branch: <code>SPD=opteed</code>, OP-TEE on the SMC ABI, Linux started directly from the UKI.</div>
+make all bootimage LOCALVERSION=-mybuild-001
+
+# the validated build also carries the dTPM firewall
+make all bootimage QTI_SECURE_DTPM=1 LOCALVERSION=-mybuild-001</code></pre>
+  <div class="callout key"><span class="ct">XEN=n DRTM=n</span>gives back the plain OP-TEE boot of the dTPM branch: <code>SPD=opteed</code>, OP-TEE on the SMC ABI, Linux from the UKI. This branch's U-Boot boots only through the DRTM launch, so such a build (and <code>XEN=y DRTM=n</code>) stops at the U-Boot prompt; boot it with <code>run do_boot</code>.</div>
 
   <h2 id="trees">Trees</h2>
   <div class="tbl-scroll">
@@ -117,7 +122,7 @@ make all bootimage LOCALVERSION=-mybuild-001</code></pre>
       <tr><td><strong>xen</strong></td><td><a href="https://github.com/EmbeddedAndroid/xen/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>The Qualcomm Xen tree (GENI UART, SMMU, FF-A mediator) with the Lemans SoC match.</td></tr>
       <tr><td><strong>linux</strong></td><td><a href="https://github.com/EmbeddedAndroid/linux/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>The dTPM kernel of <code>buildroot/lemans/dtpm</code> (the OP-TEE TPM transport core and discrete TPM driver, <a href="https://lore.kernel.org/all/20261110141923.3100770-1-jorge.ramirez@oss.qualcomm.com">v2 on linux-integrity</a>) plus the OP-TEE firmware node, the TIS locality support, and two dom0 fixes: gcc-sa8775p no longer parks the QUP serial engine clocks at registration (that garbled the Xen console), and msm DPU no longer tears down the KMS twice when hardware init fails.</td></tr>
       <tr><td><strong>test-definitions</strong></td><td><a href="https://github.com/EmbeddedAndroid/test-definitions/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>The tpm2 tests and the Xen tests (dom0, xl guests, OP-TEE over FF-A from dom0 and from a guest).</td></tr>
-      <tr><td><strong>u-boot</strong></td><td>qualcomm-linux · pinned qcom-next</td><td>Unchanged from the dTPM branch.</td></tr>
+      <tr><td><strong>u-boot</strong></td><td><a href="https://github.com/EmbeddedAndroid/u-boot/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>qcom-next plus the <code>drtm</code> command (<code>doc/usage/cmd/drtm.rst</code>), and a lemans default environment whose boot command is the DRTM launch (see <a href="#launch">below</a>).</td></tr>
     </tbody>
   </table>
   </div>
@@ -139,7 +144,7 @@ make all bootimage LOCALVERSION=-mybuild-001</code></pre>
       <text x="335" y="188" text-anchor="middle" font-size="11">OP-TEE S-EL1 SPMC + dTPM</text>
       <rect class="box" x="435" y="70" width="120" height="60" rx="10"/>
       <text x="495" y="98" text-anchor="middle" font-weight="700" font-size="13">U-Boot proper</text>
-      <text x="495" y="116" text-anchor="middle" font-size="10" class="t-muted">EFI boot</text>
+      <text x="495" y="116" text-anchor="middle" font-size="10" class="t-muted">drtm launch</text>
       <rect class="box-accent" x="580" y="70" width="130" height="60" rx="10"/>
       <text x="645" y="98" text-anchor="middle" font-weight="700" font-size="13">Xen (EL2)</text>
       <text x="645" y="116" text-anchor="middle" font-size="10" class="t-muted">DLME, FF-A mediator</text>
@@ -149,13 +154,40 @@ make all bootimage LOCALVERSION=-mybuild-001</code></pre>
       <path class="edge" d="M100 100 H125"/><path class="edge" d="M235 100 H260"/><path class="edge" d="M410 100 H435"/>
       <path class="edge" d="M555 100 H580"/><path class="edge" d="M710 100 H735"/>
     </svg>
-    <figcaption>The uefi partition FIT still carries BL31, OP-TEE and U-Boot proper; efi.bin carries xen.efi as <code>EFI/BOOT/bootaa64.efi</code>, its <code>bootaa64.cfg</code>, and the dom0 Image, initramfs and DTB. The UKI stays on the ESP for a native boot.</figcaption>
+    <figcaption>The uefi partition FIT carries BL31, OP-TEE and U-Boot proper; efi.bin carries <code>dlme.img</code> (Xen, its device tree, the dom0 Image and initramfs), which U-Boot's default boot command launches through BL31. xen.efi, its <code>bootaa64.cfg</code> and the UKI stay on the ESP for a static boot by hand.</figcaption>
   </figure>
   <ul>
     <li><strong>FF-A only.</strong> BL31 runs <code>SPD=spmd SPMD_SPM_AT_SEL2=0</code> and OP-TEE <code>CFG_CORE_SEL1_SPMC=y</code>. Xen does not mediate the OP-TEE SMC ABI; dom0 and the guests reach OP-TEE (and through it the dTPM) via Xen's FF-A mediator.</li>
     <li><strong>Consoles.</strong> Xen owns the GENI debug UART (<code>console=dtuart dtuart=serial0</code>); dom0's console is <code>hvc0</code> and the getty runs on <code>/dev/console</code>.</li>
     <li><strong>DRTM.</strong> <code>DRTM=y</code> builds BL31 with <code>DRTM_SUPPORT=1</code>; <code>lemans.mk</code> initializes the libeventlog and Mbed TLS submodules of TF-A it needs.</li>
   </ul>
+
+  <h2 id="launch">The DRTM launch is the default boot</h2>
+  <p>A build from <code>manifests/lemans.xml</code> boots Xen and dom0 through an Arm DRTM dynamic launch, so the D-RTM PCRs are extended on every boot. <code>make all</code> (<code>XEN=y DRTM=y</code>) packs <code>lemans/output/dlme.img</code> with <code>lemans/dlme/mkdlme.py</code>: a 4 KiB trampoline, Xen's host device tree (the EVK memory banks, Xen's options with <code>drtm-tpm=0x8100</code>, the dom0 kernel and initramfs as <code>/chosen</code> modules with the dom0 command line), Xen (built with <code>CONFIG_ARM_DRTM</code>), the dom0 <code>Image</code> and the Buildroot initramfs. It copies <code>dlme.img</code> to the root of <code>efi.bin</code> and writes <code>lemans/output/dlme-pcr.txt</code>, the PCR values a launch of that image must leave in both banks.</p>
+  <p>U-Boot's default boot command (<code>qcom_lemans_defconfig</code>, <code>board/qualcomm/lemans-drtm.env</code>):</p>
+<pre><code>drtm info
+load scsi 0:${drtm_part} 0x180000000 dlme.img    # in effect: the efi partition
+drtm launch 0x180000000 0x10200000 ${filesize} 0x10000000</code></pre>
+  <p>The DLME region is 258 MiB at 0x180000000 with the DLME data at 256 MiB; <code>dlme.img</code> must end below it, which <code>make</code> checks.</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>PCR</th><th>Extended by</th><th>Measurements, in order (each bank: PCR = H(PCR || H(data)), from the locality 4 reset to zeros)</th></tr></thead>
+    <tbody>
+      <tr><td>17</td><td>BL31 (DCE), locality 4</td><td>the DCE (0x00: no normal-world DCE), the PCR schema (0x00), the separator <code>ARM_DRTM</code>. The same value on every launch.</td></tr>
+      <tr><td>18</td><td>BL31 (DCE), locality 4</td><td>the PCR schema, the DCE public key (0x00), the DLME image (<code>dlme.img</code>, its file size as U-Boot passes it), the DLME entry point offset (8 zero bytes), the separator.</td></tr>
+      <tr><td>19</td><td>Xen, locality 2</td><td>one event per dom0 object, its data the object's SHA-256: the kernel, the initramfs, the command line (without its NUL). Xen then closes locality 2.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>In dom0, read both banks and compare them with <code>dlme-pcr.txt</code> of the build:</p>
+<pre><code>for b in sha256 sha384; do for p in 17 18 19; do
+    echo "PCR $b $p $(cat /sys/class/tpm/tpm0/pcr-$b/$p)"
+done; done
+# or: tpm2_pcrread sha256:17,18,19+sha384:17,18,19</code></pre>
+  <p><code>lemans/dlme/dlme-pcr.py &lt;dlme.img&gt; &lt;Image&gt; &lt;initrd&gt; &lt;dom0 cmdline&gt;</code> recomputes the values from the images, for example after changing one of them. Changing one byte of <code>dlme.img</code> outside the dom0 kernel, initramfs and command line (in Xen, or in the zero padding at its end) changes PCR 18 only; PCR 17 and 19 stay the same.</p>
+  <div class="callout key"><span class="ct">A failed launch stops at the U-Boot prompt</span>There is no fallback to the static boot. U-Boot prints why and stops at its prompt when the firmware has no DRTM service, when it still holds an error code from an earlier launch, when <code>dlme.img</code> is missing from the ESP, or when <code>drtm launch</code> refuses the image before quiescing. When BL31 refuses the launch after U-Boot quiesced, U-Boot prints the DEN0113 code, records it as the error code and resets the board; the next boot stops at the prompt (if the firmware cannot record the code, U-Boot says so and the next boot launches again). A launch that fails inside BL31 after the D-RTM PCRs were reset panics BL31, recording an error code where it can. <code>drtm info</code> shows the code (also in <code>$drtm_error</code>); <code>drtm clear</code> clears it, and <code>boot</code> launches again. <code>run do_boot</code> boots Xen statically by hand (no D-RTM measurement). A saved U-Boot environment overrides the default boot command; <code>env default -a; saveenv</code> restores it.</div>
+  <p>The event log of the launch (which BL31 writes into the DLME data) is not passed on to dom0 yet; until it is, the check is against the values computed from the measured images.</p>
+  <p>Validated on 2026-11-29 from a clean build of <code>manifests/lemans.xml</code> (fingerprint <code>QCDFP-261129-3217</code>, <code>QTI_SECURE_DTPM=1</code>): LAVA <a href="https://lava.infra.foundries.io/scheduler/job/634751">634751</a> (<code>rb8-hyd-03</code>) and <a href="https://lava.infra.foundries.io/scheduler/job/634752">634752</a> (<code>rb8-hyd-02</code>) boot through the launch with PCR 17/18/19 of both banks equal to <code>dlme-pcr.txt</code>; <a href="https://lava.infra.foundries.io/scheduler/job/634749">634749</a> boots the same build with one padding byte of <code>dlme.img</code> changed and sees PCR 18 change while PCR 17 and 19 do not.</p>
 
   <h2 id="drtm">DRTM: where it stands</h2>
   <p>The target follows the tboot model: the DCE measures the DLME into PCR 17/18 at locality 4 through the secure-world dTPM, and Xen measures dom0 at locality 2 into PCR 19.</p>
@@ -167,16 +199,17 @@ make all bootimage LOCALVERSION=-mybuild-001</code></pre>
       <tr><td>Xen + dom0 + xl guests + OP-TEE over FF-A</td><td><span class="tag g">done</span></td><td>LAVA <a href="https://lava.infra.foundries.io/scheduler/job/557881">557881</a>: dom0, four parallel xl guests, OP-TEE xtest and FF-A from dom0 and from a guest, tpm2 tests.</td></tr>
       <tr><td>DEN0113 service in BL31 (version, features, set/get error, launch)</td><td><span class="tag g">done</span></td><td>Exercised from U-Boot in LAVA <a href="https://lava.infra.foundries.io/scheduler/job/557870">557870</a> (test build, see <a href="#scenario">below</a>); unaligned parameters and a DLME in a secure carveout are refused.</td></tr>
       <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU (<a href="https://lava.infra.foundries.io/scheduler/job/557870">557870</a>).</td></tr>
-      <tr><td>DRTM error record across reset</td><td><span class="tag w">open</span></td><td>RAM only today; needs an always-on slot.</td></tr>
-      <tr><td>BL31 to OP-TEE measurement path (SPMD to SPMC direct message), normal-world firewall on the TPM</td><td><span class="tag w">in progress</span></td><td></td></tr>
-      <tr><td>U-Boot launch preamble (<code>DRTM_DYNAMIC_LAUNCH</code> from U-Boot)</td><td><span class="tag w">not started</span></td><td>Until then this branch boots Xen through EFI, without a dynamic launch.</td></tr>
-      <tr><td>Xen as the DLME (non-EFI entry, dom0 measurement)</td><td><span class="tag w">not started</span></td><td></td></tr>
+      <tr><td>DRTM error record across reset</td><td><span class="tag g">done</span></td><td>Kept in a PMIC SDAM slot; U-Boot's boot command reads it with <code>drtm info</code>.</td></tr>
+      <tr><td>BL31 to OP-TEE measurement path (SPMD to SPMC direct message), normal-world firewall on the TPM</td><td><span class="tag g">done</span></td><td>The D-RTM PCRs are extended at locality 4 through OP-TEE; with <code>QTI_SECURE_DTPM=1</code> the dTPM SPI engine and pads are secure only.</td></tr>
+      <tr><td>U-Boot launch preamble (<code>DRTM_DYNAMIC_LAUNCH</code> from U-Boot)</td><td><span class="tag g">done</span></td><td>The default boot command (<a href="#launch">below</a>).</td></tr>
+      <tr><td>Xen as the DLME (non-EFI entry, dom0 measurement)</td><td><span class="tag g">done</span></td><td><code>dlme.img</code>, built by <code>make all</code>; Xen measures dom0 into PCR 19.</td></tr>
+      <tr><td>DRTM event log for the DLME and dom0</td><td><span class="tag w">open</span></td><td>BL31 writes it into the DLME data; nothing hands it to dom0 yet.</td></tr>
     </tbody>
   </table>
   </div>
 
   <h2 id="scenario">The validated DRTM scenario</h2>
-  <p>What is proven on the board today is the DCE half of the launch: BL31 answers the DEN0113 calls, refuses malformed launches, turns on DMA protection and enters a DLME at NS-EL2 with every non-secure DMA stream blocked. The run below (<a href="https://lava.infra.foundries.io/scheduler/job/557870">LAVA job 557870</a>, <code>rb8-hyd-02</code>) uses this branch's TF-A and OP-TEE with a test U-Boot whose preboot issues the DRTM SMCs, and a small test DLME that reports what it sees; neither test piece is built by this branch.</p>
+  <p>The first proof on the board (2026-11-10, before the launch became the default boot) covered the DCE half of the launch: BL31 answers the DEN0113 calls, refuses malformed launches, turns on DMA protection and enters a DLME at NS-EL2 with every non-secure DMA stream blocked. The run below (<a href="https://lava.infra.foundries.io/scheduler/job/557870">LAVA job 557870</a>, <code>rb8-hyd-02</code>) uses this branch's TF-A and OP-TEE with a test U-Boot whose preboot issues the DRTM SMCs, and a small test DLME that reports what it sees; neither test piece is built by this branch.</p>
   <ol class="steps">
     <li><h4>Cold boot</h4>BL31 sets up the DRTM service next to the SPMD; OP-TEE starts as the S-EL1 SPMC. AOP, SAIL and CPUCP are DMA-capable but trusted (non-host platforms). The GPU SMMU is only engaged when GPU CX is on; at this point it is off.
 <pre><code>NOTICE:  BL31: v2.15.0(release):QCDFP-261110-3044
@@ -200,6 +233,7 @@ DLME_DONE QCDFP-261110-3044</code></pre></li>
   <div class="callout key"><span class="ct">The rest of the stack under Xen</span><a href="https://lava.infra.foundries.io/scheduler/job/557881">LAVA job 557881</a> (<code>rb8-hyd-03</code>) boots the same firmware and the kernel of this branch with the test rootfs: the tpm2 tests from dom0 (locality 4 refused to the normal world), OP-TEE xtest (37772 subtests, 0 failed), and the Xen tests (dom0, parallel xl guests, OP-TEE over FF-A from dom0 and from a guest).</div>
 
   <h2 id="verify">Verification</h2>
+  <p>This is the static boot of the 2026-11-11 build: U-Boot's EFI loader starts Xen, as <code>run do_boot</code> still does. The default boot is the DRTM launch (<a href="#launch">above</a>).</p>
   <p><code>make flash-lava</code> on this branch from a clean <code>repo sync</code>, built with <code>LOCALVERSION=-QCDFP-261111-3050</code>, flashed and booted <a href="https://lava.infra.foundries.io/scheduler/job/559581">LAVA job 559581</a> on <code>rb8-hyd-03</code>. Every stage printed the fingerprint:</p>
 <pre><code>U-Boot SPL 2026.07-rc4-QCDFP-261111-3050-g3902cb4183e0-dirty
 NOTICE:  BL31: v2.15.0(release):QCDFP-261111-3050
