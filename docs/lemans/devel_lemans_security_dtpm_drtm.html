@@ -38,7 +38,6 @@
   .drtm .tag { font-family: var(--mono); font-size: .76rem; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--border); white-space: nowrap; }
   .drtm .tag.g { background: var(--good-soft); color: var(--good); border-color: transparent; }
   .drtm .tag.b { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
-  .drtm .tag.w { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
   .drtm .grid2 { display: grid; gap: 16px; }
   @media (min-width: 680px) { .drtm .grid2 { grid-template-columns: 1fr 1fr; } }
   .drtm .steps { counter-reset: step; list-style: none; padding: 0; margin: 18px 0; }
@@ -46,24 +45,16 @@
   .drtm .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: -17px; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
   .drtm .steps li:last-child { border-left-color: transparent; }
   .drtm .steps li h4 { margin: 2px 0 4px; font-size: 1rem; }
-  /* SVG theming */
-  .drtm svg .box { fill: var(--surface2); stroke: var(--border); stroke-width: 1.5; }
-  .drtm svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
-  .drtm svg .box-good { fill: var(--good-soft); stroke: var(--good); stroke-width: 1.5; }
-  .drtm svg .box-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 1.5; }
-  .drtm svg .box-warn { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; }
-  .drtm svg text { fill: var(--text); font-family: Lato, sans-serif; }
-  .drtm svg .t-mono { font-family: var(--mono); }
-  .drtm svg .t-muted { fill: var(--muted); }
-  .drtm svg .t-accent { fill: var(--accent); }
-  .drtm svg .t-good { fill: var(--good); }
-  .drtm svg .t-bad { fill: var(--bad); }
-  .drtm svg .edge { stroke: var(--muted); stroke-width: 1.6; fill: none; }
-  .drtm svg .edge-good { stroke: var(--good); stroke-width: 2; fill: none; }
-  .drtm svg .edge-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
-  .drtm svg .fillmuted { fill: var(--muted); }
-  .drtm svg .fillgood { fill: var(--good); }
-  .drtm svg .fillbad { fill: var(--bad); }
+  .drtm .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; background: #fff; }
+  .drtm .card h3 { margin-top: 2px; }
+  .drtm .pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: .08em .5em; border-radius: 10px; border: 1px solid; vertical-align: middle; }
+  .drtm .p-meas { color: #1d4ed8; border-color: #1d4ed8; background: #eef3ff; }
+  .drtm .p-valid { color: #9a560f; border-color: #c2721a; background: #fdf3e6; }
+  .drtm .p-tpm { color: #1f7a50; border-color: #2e9e6b; background: #eaf6ef; }
+  .drtm .legend { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
+  .drtm .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .drtm .legend i { width: 26px; height: 0; border-top-width: 3px; border-top-style: solid; display: inline-block; }
+  .drtm .legend i.sq { width: 14px; height: 14px; border: 0; border-radius: 3px; }
 </style>
 </head>
 <body class="rtd" data-page="drtm">
@@ -110,67 +101,736 @@
   </table>
   </div>
 
+  <h3 id="refs">Where this lives in the trees</h3>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Concern</th><th>Tree</th><th>Path / symbol</th></tr></thead>
+<tbody>
+<tr><td>DRTM service + PCR 17/18 hooks</td><td>arm-trusted-firmware</td><td><code>plat_drtm_tpm_dl_event()</code>, <code>plat_drtm_tpm_extend()</code>; QTI DRTM + firewall under <code>plat/qti</code> (<code>DRTM_SUPPORT=1</code>, <code>QTI_SECURE_DTPM</code>)</td></tr>
+<tr><td>D-RTM measurement endpoint (0x8100)</td><td>optee_os</td><td><code>core/arch/arm/lsp/lsp_tpm2_drtm.c</code>, <code>include/tpm2_drtm_lsp.h</code></td></tr>
+<tr><td>SPI TPM driver + NS mediator</td><td>optee_os</td><td><code>core/drivers/tpm2/tpm2_spi.c</code>, <code>core/pta/dtpm_mediator.c</code>, <code>plat-qcom/hoya/lemans/target.mk</code></td></tr>
+<tr><td><code>drtm</code> command</td><td>u-boot</td><td><code>cmd/drtm.c</code>; <code>doc/usage/cmd/drtm.rst</code>; lemans default bootcmd</td></tr>
+<tr><td>DLME PCR 19 measurement</td><td>xen</td><td><code>xen/arch/arm/drtm.c</code>; <code>CONFIG_ARM_DRTM</code>, <code>drtm-tpm=</code></td></tr>
+<tr><td>Normal-world TPM driver</td><td>linux</td><td><code>tpm_optee</code> core + discrete-TPM driver; lemans-evk DTS pin reservation</td></tr>
+</tbody>
+</table>
+</div>
+  <p>Compiled from the <code>features/lemans/drtm</code> trees at ATF <code>6f3827d76</code>, OP-TEE <code>86156c9f9</code>, U-Boot <code>bcb173bae4a</code>, Xen <code>6f4c26555b</code> and Linux <code>88b52b9a7</code>.</p>
+
+<h2 id="summary">Summary: what this is and how it is meant to work</h2>
+<p>
+A <strong>Trusted Platform Module (TPM)</strong> is a small security chip that keeps a set of
+<strong>Platform Configuration Registers (PCRs)</strong>. A PCR cannot be written directly; it can only be
+<em>extended</em>: the chip replaces its value with the hash of (old value ‖ new data). Because the result depends
+on every value ever folded in and their order, the final number is a tamper-evident fingerprint of a sequence of
+events. Writing such a fingerprint is called <strong>measuring</strong>.
+</p>
+<p>
+<strong>Dynamic Root of Trust for Measurement (DRTM)</strong> (the Arm specification <em>DEN0113</em>) lets the
+system start a fresh, measured software environment <em>at any time after power-on</em>, without trusting whatever
+ran before it. (The older model, <strong>Static Root of Trust for Measurement</strong>, measures everything from
+the first instruction out of reset; DRTM instead creates a brand-new root part-way through the boot.) It is built
+for launching something like a hypervisor so that its exact contents are recorded in the TPM, independently of the
+bootloader that asked for the launch.
+</p>
+
+<h3>The two roles: the DCE and the DLME</h3>
+<p>
+A dynamic launch has two named actors:
+</p>
+<ul>
+<li><strong>DCE: Dynamic Configuration Environment.</strong> The trusted firmware that <em>performs</em> the launch.
+  It runs at the highest privilege level (on Arm, <strong>Exception Level 3 (EL3)</strong>, the secure-monitor level).
+  The DCE blocks all device memory access, measures the thing being launched into the TPM, and only then jumps into
+  it. On Lemans the DCE is <strong>Trusted Firmware-A (TF-A)</strong>'s EL3 runtime, <strong>BL31</strong>.</li>
+<li><strong>DLME: Dynamically Launched Measured Environment.</strong> The software that <em>gets</em> launched and
+  measured: the new root of trust's first occupant. It is expected to measure whatever <em>it</em> then starts
+  before handing off to less-trusted code. On Lemans the DLME is the <strong>Xen</strong> hypervisor, running at
+  <strong>Exception Level 2 (EL2)</strong>; the code it starts and measures is the control domain, <strong>dom0</strong>
+  (a Linux kernel at <strong>Exception Level 1 (EL1)</strong>).</li>
+</ul>
+
+<h3>How a launch is supposed to work</h3>
+<ol>
+<li>The normal-world bootloader (<strong>U-Boot</strong>) asks the firmware for a dynamic launch of an image it has
+  loaded into memory. It cannot measure anything itself: it only makes the request.</li>
+<li>The <strong>DCE</strong> (BL31) takes over at EL3. It <strong>blocks all device memory access</strong> so no
+  peripheral can tamper with memory during the launch, then <strong>measures</strong> itself and the launched image
+  into the TPM.</li>
+<li>The DCE enters the <strong>DLME</strong> (Xen). From this point a fresh root of trust exists: the recorded
+  measurements describe the launched environment, no matter what booted before it.</li>
+<li>The <strong>DLME</strong> measures what it is about to start (dom0's kernel, its initial RAM filesystem, and its
+  command line) into the TPM, then gives up its special TPM access and runs that software.</li>
+<li>Afterwards, the TPM's registers hold a fingerprint of the whole launched chain. Comparing that fingerprint to a
+  known-good value (locally in dom0, or remotely by an <em>attestation</em> service) tells you whether the machine
+  booted exactly the software that was expected.</li>
+</ol>
+<div class="callout key"><span class="ct">Measurement, not verification</span>DRTM <em>records</em> what ran; it does not check a signature and
+refuse to run a bad image. The security comes entirely from step 5: comparing the recorded fingerprint against the
+expected one. If no one checks, a tampered environment still boots. Keep this distinction in mind throughout: on this
+page, <em>measure</em> = record a hash into the TPM, and <em>validate / check</em> almost always means a consistency
+check that can refuse or stop the launch, not signature verification.
+</div>
+<p>
+On Lemans one more fact shapes everything below: the TPM is a <strong>discrete chip on a serial bus that only the
+secure-world operating system, OP-TEE, is allowed to reach</strong>. So BL31 and Xen never touch the chip directly;
+they send their measurements to OP-TEE, which performs the actual TPM operations on their behalf. The rest of this
+page traces that path in detail.
+</p>
+
   <h2 id="boot">The boot</h2>
-  <figure class="fig">
-    <svg viewBox="0 0 900 200" role="img" aria-label="Boot chain: XBL, U-Boot SPL, BL31 with SPMD and DRTM, OP-TEE SPMC, U-Boot proper, Xen, dom0 Linux">
-      <rect class="box" x="10" y="70" width="90" height="60" rx="10"/>
-      <text x="55" y="105" text-anchor="middle" font-weight="700" font-size="13">XBL</text>
-      <rect class="box" x="125" y="70" width="110" height="60" rx="10"/>
-      <text x="180" y="98" text-anchor="middle" font-weight="700" font-size="13">U-Boot SPL</text>
-      <text x="180" y="116" text-anchor="middle" font-size="10" class="t-muted t-mono">tz.mbn</text>
-      <rect class="box-accent" x="260" y="40" width="150" height="120" rx="10"/>
-      <text x="335" y="68" text-anchor="middle" font-weight="700" font-size="13">TF-A BL31 (EL3)</text>
-      <text x="335" y="92" text-anchor="middle" font-size="11" class="t-mono">SPMD</text>
-      <text x="335" y="112" text-anchor="middle" font-size="11" class="t-mono">DRTM service (DCE)</text>
-      <text x="335" y="132" text-anchor="middle" font-size="10" class="t-muted">SMMU-500 DMA protection</text>
-      <rect class="box-good" x="260" y="170" width="150" height="26" rx="8"/>
-      <text x="335" y="188" text-anchor="middle" font-size="11">OP-TEE S-EL1 SPMC + dTPM</text>
-      <rect class="box" x="435" y="70" width="120" height="60" rx="10"/>
-      <text x="495" y="98" text-anchor="middle" font-weight="700" font-size="13">U-Boot proper</text>
-      <text x="495" y="116" text-anchor="middle" font-size="10" class="t-muted">drtm launch</text>
-      <rect class="box-accent" x="580" y="70" width="130" height="60" rx="10"/>
-      <text x="645" y="98" text-anchor="middle" font-weight="700" font-size="13">Xen (EL2)</text>
-      <text x="645" y="116" text-anchor="middle" font-size="10" class="t-muted">DLME, FF-A mediator</text>
-      <rect class="box" x="735" y="70" width="150" height="60" rx="10"/>
-      <text x="810" y="98" text-anchor="middle" font-weight="700" font-size="13">dom0 Linux</text>
-      <text x="810" y="116" text-anchor="middle" font-size="10" class="t-muted">hvc0, /dev/tpm0, xl</text>
-      <path class="edge" d="M100 100 H125"/><path class="edge" d="M235 100 H260"/><path class="edge" d="M410 100 H435"/>
-      <path class="edge" d="M555 100 H580"/><path class="edge" d="M710 100 H735"/>
-    </svg>
-    <figcaption>The uefi partition FIT carries BL31, OP-TEE and U-Boot proper; efi.bin carries <code>dlme.img</code> (Xen, its device tree, the dom0 Image and initramfs), which U-Boot's default boot command launches through BL31. xen.efi, its <code>bootaa64.cfg</code> and the UKI stay on the ESP for a static boot by hand.</figcaption>
-  </figure>
+<p>The board boots a normal static chain up to U-Boot proper. The dynamic launch is a second,
+self-contained event that re-enters EL3 and builds a fresh root of trust from there down.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 300" role="img" aria-label="Static boot chain handing off to the DRTM dynamic launch">
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <!-- static chain -->
+  <text x="20" y="34" font-size="13" font-weight="700" fill="#2c3e50">Static boot (unchanged)</text>
+  <g font-size="12.5" text-anchor="middle">
+    <g>
+      <rect x="20"  y="48" width="118" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="79"  y="70" font-weight="700">XBL</text>
+      <text x="79"  y="88" fill="#6a7580" font-size="11">boot ROM/loader</text>
+    </g>
+    <g>
+      <rect x="168" y="48" width="118" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="227" y="70" font-weight="700">U-Boot SPL</text>
+      <text x="227" y="88" fill="#6a7580" font-size="11">tz.mbn (signed)</text>
+    </g>
+    <g>
+      <rect x="316" y="48" width="118" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="375" y="70" font-weight="700">TF-A BL31</text>
+      <text x="375" y="88" fill="#6a7580" font-size="11">EL3, SPD=spmd</text>
+    </g>
+    <g>
+      <rect x="464" y="48" width="130" height="54" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+      <text x="529" y="70" font-weight="700">OP-TEE</text>
+      <text x="529" y="88" fill="#1f7a50" font-size="11">S-EL1 SPMC · owns dTPM</text>
+    </g>
+    <g>
+      <rect x="624" y="48" width="130" height="54" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+      <text x="689" y="70" font-weight="700">U-Boot proper</text>
+      <text x="689" y="88" fill="#a05545" font-size="11">normal world</text>
+    </g>
+    <!-- arrows -->
+    <g stroke="#64748b" stroke-width="2" marker-end="url(#ah)" fill="none">
+      <line x1="138" y1="75" x2="166" y2="75"/>
+      <line x1="286" y1="75" x2="314" y2="75"/>
+      <line x1="434" y1="75" x2="462" y2="75"/>
+      <line x1="594" y1="75" x2="622" y2="75"/>
+    </g>
+  </g>
+  <text x="529" y="124" text-anchor="middle" font-size="11" fill="#1f7a50">
+    probes the SPI TPM: “TPM2 SPI: TPM detected, DID_VID=0x104a”</text>
+
+  <!-- dynamic launch band -->
+  <text x="20" y="166" font-size="13" font-weight="700" fill="#b4531b">DRTM dynamic launch (new root of trust, DMA blocked)</text>
+  <g font-size="12.5" text-anchor="middle">
+    <g>
+      <rect x="20"  y="180" width="150" height="54" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+      <text x="95"  y="202" font-weight="700">U-Boot: drtm launch</text>
+      <text x="95"  y="220" fill="#a05545" font-size="11">quiesce + SMC</text>
+    </g>
+    <g>
+      <rect x="210" y="180" width="150" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="285" y="199" font-weight="700">BL31 = DCE</text>
+      <text x="285" y="216" fill="#6a7580" font-size="11">PCR 17 (DCE+schema)</text>
+      <text x="285" y="229" fill="#6a7580" font-size="11">PCR 18 (dlme.img)</text>
+    </g>
+    <g>
+      <rect x="400" y="180" width="150" height="54" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+      <text x="475" y="199" font-weight="700">Xen = DLME</text>
+      <text x="475" y="216" fill="#1d6fa5" font-size="11">PCR 19 (dom0 kernel,</text>
+      <text x="475" y="229" fill="#1d6fa5" font-size="11">initrd, cmdline)</text>
+    </g>
+    <g>
+      <rect x="590" y="180" width="150" height="54" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+      <text x="665" y="202" font-weight="700">Linux dom0</text>
+      <text x="665" y="220" fill="#a05545" font-size="11">reads &amp; compares PCRs</text>
+    </g>
+    <g stroke="#b4531b" stroke-width="2" marker-end="url(#ah)" fill="none">
+      <line x1="170" y1="207" x2="208" y2="207"/>
+      <line x1="360" y1="207" x2="398" y2="207"/>
+      <line x1="550" y1="207" x2="588" y2="207"/>
+    </g>
+  </g>
+  <!-- handoff arrow from U-Boot proper down to dynamic launch -->
+  <path d="M689,102 C689,145 95,135 95,178" fill="none" stroke="#b4531b" stroke-width="2"
+        stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <text x="430" y="150" font-size="11" fill="#b4531b" font-style="italic">default bootcmd re-enters EL3</text>
+
+  <text x="760" y="207" font-size="11" fill="#6a7580" width="340">
+    <tspan x="760" dy="0">All three PCR groups land in the</tspan>
+    <tspan x="760" dy="15">one discrete TPM, via OP-TEE.</tspan>
+  </text>
+</svg>
+<figcaption><b>Figure 1.</b> The static chain (top) builds up to U-Boot. U-Boot's default boot
+command re-enters EL3 to run the dynamic launch (bottom), which measures a fresh chain,
+DCE&nbsp;→&nbsp;DLME&nbsp;→&nbsp;dom0, into PCR&nbsp;17/18/19. There is <em>no</em> fallback to a static Xen boot in the default path.</figcaption>
+</figure>
+  <p>The uefi partition FIT carries BL31, OP-TEE and U-Boot proper; efi.bin carries <code>dlme.img</code> (Xen, its device tree, the dom0 Image and initramfs), which U-Boot's default boot command launches through BL31. xen.efi, its <code>bootaa64.cfg</code> and the UKI stay on the ESP for a static boot by hand.</p>
   <ul>
     <li><strong>FF-A only.</strong> BL31 runs <code>SPD=spmd SPMD_SPM_AT_SEL2=0</code> and OP-TEE <code>CFG_CORE_SEL1_SPMC=y</code>. Xen does not mediate the OP-TEE SMC ABI; dom0 and the guests reach OP-TEE (and through it the dTPM) via Xen's FF-A mediator.</li>
     <li><strong>Consoles.</strong> Xen owns the GENI debug UART (<code>console=dtuart dtuart=serial0</code>); dom0's console is <code>hvc0</code> and the getty runs on <code>/dev/console</code>.</li>
     <li><strong>DRTM.</strong> <code>DRTM=y</code> builds BL31 with <code>DRTM_SUPPORT=1</code>; <code>lemans.mk</code> initializes the libeventlog and Mbed TLS submodules of TF-A it needs.</li>
   </ul>
 
+<h2 id="device">The TPM device and who may touch it</h2>
+<p>The TPM is a <strong>discrete TPM2 chip on SPI</strong>, wired to <strong>QUP2 SE2</strong> and driven with the
+TCG&nbsp;PTP&nbsp;SPI/TIS protocol. OP-TEE's in-core driver (<code>core/drivers/tpm2/tpm2_spi.c</code>) runs it at
+20&nbsp;MHz over the GENI SPI engine (<code>CFG_TPM2_SPI_SE_ID=15</code>, <code>CFG_TPM2_SPI_CS=0</code>) and
+identifies it by its <code>DID_VID</code>. No firmware-TPM event log at a fixed address is used; the chip is driven directly.</p>
+
+<p>With <code>QTI_SECURE_DTPM=1</code>, BL31 makes the chip <strong>physically unreachable from the normal world</strong>:
+it loads the QUP2 and TLMM XPU policies and marks <strong>QUP2 group&nbsp;23 (SE2)</strong> and <strong>TLMM
+GPIO&nbsp;86-89</strong> secure-only. A non-secure access to the SE or its pads faults (NoC error / EL3 abort).
+So the <em>only</em> route from the normal world to the chip is through OP-TEE.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 470" role="img" aria-label="TPM ownership and access topology">
+  <defs>
+    <marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2563eb"/></marker>
+    <marker id="a2g" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2e9e6b"/></marker>
+    <marker id="a2r" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#c2721a"/></marker>
+  </defs>
+
+  <!-- Normal world column -->
+  <rect x="20" y="20" width="300" height="300" rx="8" fill="#fdf2f0" stroke="#d08b7f"/>
+  <text x="34" y="42" font-size="13" font-weight="700" fill="#a05545">Normal world</text>
+
+  <rect x="40" y="56" width="260" height="66" rx="6" fill="#fff" stroke="#d08b7f"/>
+  <text x="52" y="76" font-size="12.5" font-weight="700">U-Boot proper</text>
+  <text x="52" y="94" font-size="11" fill="#a05545">OP-TEE driver speaks SMC only,</text>
+  <text x="52" y="109" font-size="11" fill="#a05545">no FF-A transport → <tspan font-weight="700">no TPM access</tspan></text>
+
+  <rect x="40" y="134" width="260" height="66" rx="6" fill="#fff" stroke="#d08b7f"/>
+  <text x="52" y="154" font-size="12.5" font-weight="700">Xen (DLME, EL2)</text>
+  <text x="52" y="172" font-size="11" fill="#a05545">FF-A direct req, source ID 0</text>
+  <text x="52" y="187" font-size="11" fill="#a05545">only while locality 2 is open</text>
+
+  <rect x="40" y="212" width="260" height="90" rx="6" fill="#fff" stroke="#d08b7f"/>
+  <text x="52" y="232" font-size="12.5" font-weight="700">Linux dom0 (EL1)</text>
+  <text x="52" y="250" font-size="11" fill="#a05545"><tspan font-family="monospace">tpm_optee</tspan> driver →</text>
+  <text x="52" y="265" font-size="11" fill="#a05545">FF-A endpoint 1 →</text>
+  <text x="52" y="280" font-size="11" fill="#a05545">dtpm_mediator PTA (locality 0)</text>
+  <text x="52" y="295" font-size="11" fill="#a05545">kernel-only; domUs refused</text>
+
+  <!-- EL3 -->
+  <rect x="352" y="20" width="236" height="300" rx="8" fill="#eef1f6" stroke="#64748b"/>
+  <text x="366" y="42" font-size="13" font-weight="700" fill="#4a555f">EL3: TF-A BL31</text>
+  <rect x="368" y="56" width="204" height="110" rx="6" fill="#fff" stroke="#64748b"/>
+  <text x="380" y="76" font-size="12.5" font-weight="700">DRTM service / DCE</text>
+  <text x="380" y="94" font-size="11" fill="#4a555f">DL_EVENT, EXTEND,</text>
+  <text x="380" y="109" font-size="11" fill="#4a555f">OPEN/CLOSE_LOCALITY</text>
+  <text x="380" y="127" font-size="11" fill="#4a555f">SPMD logical partition</text>
+  <text x="380" y="142" font-size="11" fill="#4a555f">FF-A ID <tspan font-family="monospace">0xffc0</tspan></text>
+  <text x="380" y="158" font-size="11" fill="#4a555f">(no direct chip access)</text>
+
+  <rect x="368" y="182" width="204" height="118" rx="6" fill="#fff7ef" stroke="#c2721a"/>
+  <text x="380" y="202" font-size="12.5" font-weight="700" fill="#9a560f">dTPM firewall</text>
+  <text x="380" y="220" font-size="11" fill="#9a560f">QTI_SECURE_DTPM=1:</text>
+  <text x="380" y="235" font-size="11" fill="#9a560f">QUP2 grp 23 (SE2) +</text>
+  <text x="380" y="250" font-size="11" fill="#9a560f">TLMM GPIO 86-89</text>
+  <text x="380" y="265" font-size="11" fill="#9a560f">→ secure-only (XPU)</text>
+  <text x="380" y="283" font-size="11" fill="#9a560f">NS access faults</text>
+
+  <!-- Secure world -->
+  <rect x="620" y="20" width="300" height="300" rx="8" fill="#eaf4ec" stroke="#2e9e6b"/>
+  <text x="634" y="42" font-size="13" font-weight="700" fill="#1f7a50">Secure world: OP-TEE (S-EL1 SPMC)</text>
+  <text x="634" y="60" font-size="11.5" font-weight="700" fill="#1f7a50">sole owner of the chip</text>
+
+  <rect x="640" y="72" width="260" height="58" rx="6" fill="#fff" stroke="#2e9e6b"/>
+  <text x="652" y="92" font-size="12.5" font-weight="700">D-RTM LSP · ID <tspan font-family="monospace">0x8100</tspan></text>
+  <text x="652" y="110" font-size="11" fill="#1f7a50">loc 4 for DCE, loc 2 for DLME</text>
+  <text x="652" y="124" font-size="11" fill="#1f7a50">checks banks, source, locality</text>
+
+  <rect x="640" y="140" width="260" height="52" rx="6" fill="#fff" stroke="#2e9e6b"/>
+  <text x="652" y="160" font-size="12.5" font-weight="700">dtpm_mediator PTA</text>
+  <text x="652" y="178" font-size="11" fill="#1f7a50">NS runtime path; loc 4 reserved</text>
+
+  <rect x="640" y="202" width="260" height="50" rx="6" fill="#fff" stroke="#2e9e6b"/>
+  <text x="652" y="222" font-size="12.5" font-weight="700">tpm2_spi.c (TCG PTP SPI/TIS)</text>
+  <text x="652" y="239" font-size="11" fill="#1f7a50">GENI SPI, SE 15, CS 0, 20 MHz</text>
+
+  <!-- chip -->
+  <rect x="690" y="340" width="160" height="60" rx="6" fill="#dff0e6" stroke="#1f7a50" stroke-width="2"/>
+  <text x="770" y="364" text-anchor="middle" font-size="13" font-weight="700" fill="#145c3a">Discrete TPM2</text>
+  <text x="770" y="383" text-anchor="middle" font-size="11" fill="#1f7a50">SPI · QUP2 SE2 · DID_VID 0x104a</text>
+
+  <!-- arrows: DCE -> LSP (measurement) -->
+  <path d="M572,100 L638,100" stroke="#2563eb" stroke-width="2.4" fill="none" marker-end="url(#a2)"/>
+  <!-- Xen -> LSP -->
+  <path d="M300,166 C360,166 560,120 638,112" stroke="#2563eb" stroke-width="2.2" fill="none" marker-end="url(#a2)"/>
+  <!-- dom0 -> mediator -->
+  <path d="M300,256 C420,256 560,166 638,166" stroke="#2563eb" stroke-width="2.2" fill="none" marker-end="url(#a2)"/>
+  <!-- LSP/mediator/driver -> chip -->
+  <path d="M770,252 L770,338" stroke="#2e9e6b" stroke-width="2.6" fill="none" marker-end="url(#a2g)"/>
+  <!-- U-Boot blocked -->
+  <path d="M300,88 C470,88 560,210 636,222" stroke="#c2721a" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#a2r)"/>
+  <line x1="455" y1="138" x2="485" y2="118" stroke="#c2721a" stroke-width="3"/>
+  <line x1="485" y1="138" x2="455" y2="118" stroke="#c2721a" stroke-width="3"/>
+  <text x="498" y="128" font-size="10.5" fill="#9a560f">blocked (no FF-A)</text>
+
+  <text x="605" y="94" font-size="10.5" fill="#1d4ed8" text-anchor="end">FF-A measure</text>
+  <text x="790" y="300" font-size="10.5" fill="#1f7a50">SPI/TIS</text>
+</svg>
+<div class="legend">
+  <span><i class="sq" style="background:#fdf2f0;border:1px solid #d08b7f"></i>normal world</span>
+  <span><i class="sq" style="background:#eef1f6;border:1px solid #64748b"></i>EL3 (BL31)</span>
+  <span><i class="sq" style="background:#eaf4ec;border:1px solid #2e9e6b"></i>secure world (OP-TEE)</span>
+  <span><i style="border-top-color:#2563eb"></i>FF-A measurement request</span>
+  <span><i style="border-top-color:#2e9e6b"></i>real TPM op over SPI</span>
+  <span><i style="border-top-color:#c2721a;border-top-style:dashed"></i>blocked / refused</span>
+</div>
+<figcaption><b>Figure 2.</b> Only OP-TEE drives the SPI chip. BL31 and Xen never touch the chip; they
+send FF-A requests to OP-TEE's D-RTM endpoint (<code>0x8100</code>). dom0's runtime reads go through the
+<code>dtpm_mediator</code> PTA. U-Boot has no FF-A transport and therefore no TPM access at all. The EL3
+firewall makes this the enforced topology, not just the chosen one.</figcaption>
+</figure>
+
+<!-- ================================================================= -->
+<h2 id="pcrmap">Localities and PCRs</h2>
+<p>D-RTM uses the high PCRs and the high TIS localities. OP-TEE enforces which locality each actor may use.</p>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Locality</th><th>Who uses it</th><th>PCRs touched</th><th>Operation on the chip</th></tr></thead>
+<tbody>
+<tr><td><b>4</b></td><td>BL31 DCE (via OP-TEE LSP)</td><td>17, 18 (resets 17-22)</td>
+  <td><code>_TPM_Hash_Start/Data/End</code> on the DCE event resets PCR&nbsp;17-22 and extends 17; then PCR&nbsp;18 extended. <b>Never granted to the normal world.</b></td></tr>
+<tr><td><b>2</b></td><td>Xen DLME (via OP-TEE LSP, FF-A source ID 0)</td><td>19 (up to 22 allowed)</td>
+  <td><code>TPM2_PCR_Event</code>. Opened by the DCE after the launch event, closed by Xen. Only openable after a recorded <code>DL_EVENT</code>.</td></tr>
+<tr><td><b>0</b></td><td>dom0 runtime (via <code>dtpm_mediator</code> PTA)</td><td>read PCR 17/18/19 (+ normal TPM use)</td>
+  <td>Ordinary TPM2 commands. <code>CFG_DTPM_MEDIATOR_NS_LOCALITIES=0x1</code>: only locality 0 is exposed to the normal world.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout key">
+Both PCR banks are active and measured in parallel: <strong>SHA-256 and SHA-384</strong>. The DCE declares
+the banks (derived from the event-log algorithms) on the <code>DL_EVENT</code>; OP-TEE <strong>refuses the launch
+if the chip's active banks differ</strong>. A SHA-384 digest does not fit one FF-A request, so it is staged in a
+<code>SHA384_LO</code>/<code>SHA384_HI</code> pair.
+</div>
+
   <h2 id="launch">The DRTM launch is the default boot</h2>
-  <p>A build from <code>manifests/lemans.xml</code> boots Xen and dom0 through an Arm DRTM dynamic launch, so the D-RTM PCRs are extended on every boot. <code>make all</code> (<code>XEN=y DRTM=y</code>) packs <code>lemans/output/dlme.img</code> with <code>lemans/dlme/mkdlme.py</code>: a 4 KiB trampoline, Xen's host device tree (the EVK memory banks, Xen's options with <code>drtm-tpm=0x8100</code>, the dom0 kernel and initramfs as <code>/chosen</code> modules with the dom0 command line), Xen (built with <code>CONFIG_ARM_DRTM</code>), the dom0 <code>Image</code> and the Buildroot initramfs. It copies <code>dlme.img</code> to the root of <code>efi.bin</code> and writes <code>lemans/output/dlme-pcr.txt</code>, the PCR values a launch of that image must leave in both banks.</p>
+  <p>A build from <code>manifests/lemans.xml</code> boots Xen and dom0 through an Arm DRTM dynamic launch, so the D-RTM PCRs are extended on every boot. <code>make all</code> (<code>XEN=y DRTM=y</code>) packs <code>lemans/output/dlme.img</code> with <code>lemans/dlme/mkdlme.py</code>: a 4 KiB trampoline, Xen's host device tree (the EVK memory banks, Xen's options with <code>drtm-tpm=0x8100</code>, the dom0 kernel and initramfs as <code>/chosen</code> modules with the dom0 command line), Xen (built with <code>CONFIG_ARM_DRTM</code>), the dom0 <code>Image</code> and the Buildroot initramfs. It copies <code>dlme.img</code> to the root of <code>efi.bin</code> and writes <a href="#goldenpcr"><code>lemans/output/dlme-pcr.txt</code></a>, the PCR values a launch of that image must leave in both banks.</p>
   <p>U-Boot's default boot command (<code>qcom_lemans_defconfig</code>, <code>board/qualcomm/lemans-drtm.env</code>):</p>
 <pre><code>drtm info
 load scsi 0:${drtm_part} 0x180000000 dlme.img    # in effect: the efi partition
 drtm launch 0x180000000 0x10200000 ${filesize} 0x10000000</code></pre>
   <p>The DLME region is 258 MiB at 0x180000000 with the DLME data at 256 MiB; <code>dlme.img</code> must end below it, which <code>make</code> checks.</p>
-  <div class="tbl-scroll">
-  <table>
-    <thead><tr><th>PCR</th><th>Extended by</th><th>Measurements, in order (each bank: PCR = H(PCR || H(data)), from the locality 4 reset to zeros)</th></tr></thead>
-    <tbody>
-      <tr><td>17</td><td>BL31 (DCE), locality 4</td><td>the DCE (0x00: no normal-world DCE), the PCR schema (0x00), the separator <code>ARM_DRTM</code>. The same value on every launch.</td></tr>
-      <tr><td>18</td><td>BL31 (DCE), locality 4</td><td>the PCR schema, the DCE public key (0x00), the DLME image (<code>dlme.img</code>, its file size as U-Boot passes it), the DLME entry point offset (8 zero bytes), the separator.</td></tr>
-      <tr><td>19</td><td>Xen, locality 2</td><td>one event per dom0 object, its data the object's SHA-256: the kernel, the initramfs, the command line (without its NUL). Xen then closes locality 2.</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p>In dom0, read both banks and compare them with <code>dlme-pcr.txt</code> of the build:</p>
-<pre><code>for b in sha256 sha384; do for p in 17 18 19; do
-    echo "PCR $b $p $(cat /sys/class/tpm/tpm0/pcr-$b/$p)"
-done; done
-# or: tpm2_pcrread sha256:17,18,19+sha384:17,18,19</code></pre>
-  <p><code>lemans/dlme/dlme-pcr.py &lt;dlme.img&gt; &lt;Image&gt; &lt;initrd&gt; &lt;dom0 cmdline&gt;</code> recomputes the values from the images, for example after changing one of them. Changing one byte of <code>dlme.img</code> outside the dom0 kernel, initramfs and command line (in Xen, or in the zero padding at its end) changes PCR 18 only; PCR 17 and 19 stay the same.</p>
   <div class="callout key"><span class="ct">A failed launch stops at the U-Boot prompt</span>There is no fallback to the static boot. U-Boot prints why and stops at its prompt when the firmware has no DRTM service, when it still holds an error code from an earlier launch, when <code>dlme.img</code> is missing from the ESP, or when <code>drtm launch</code> refuses the image before quiescing. When BL31 refuses the launch after U-Boot quiesced, U-Boot prints the DEN0113 code, records it as the error code and resets the board; the next boot stops at the prompt (if the firmware cannot record the code, U-Boot says so and the next boot launches again). A launch that fails inside BL31 after the D-RTM PCRs were reset panics BL31, recording an error code where it can. <code>drtm info</code> shows the code (also in <code>$drtm_error</code>); <code>drtm clear</code> clears it, and <code>boot</code> launches again. <code>run do_boot</code> boots Xen statically by hand (no D-RTM measurement). A saved U-Boot environment overrides the default boot command; <code>env default -a; saveenv</code> restores it.</div>
   <p>The event log of the launch (which BL31 writes into the DLME data) is not passed on to dom0 yet; until it is, the check is against the values computed from the measured images.</p>
-  <p>Validated on 2026-11-29 from a clean build of <code>manifests/lemans.xml</code> (fingerprint <code>QCDFP-261129-3217</code>, <code>QTI_SECURE_DTPM=1</code>): LAVA <a href="https://lava.infra.foundries.io/scheduler/job/634751">634751</a> (<code>rb8-hyd-03</code>) and <a href="https://lava.infra.foundries.io/scheduler/job/634752">634752</a> (<code>rb8-hyd-02</code>) boot through the launch with PCR 17/18/19 of both banks equal to <code>dlme-pcr.txt</code>; <a href="https://lava.infra.foundries.io/scheduler/job/634749">634749</a> boots the same build with one padding byte of <code>dlme.img</code> changed and sees PCR 18 change while PCR 17 and 19 do not.</p>
+  <p>Validated on 2026-11-29 from a clean build of <code>manifests/lemans.xml</code> (fingerprint <code>QCDFP-261129-3217</code>, <code>QTI_SECURE_DTPM=1</code>): LAVA <a href="https://lava.infra.foundries.io/scheduler/job/634751">634751</a> (<code>rb8-hyd-03</code>) and <a href="https://lava.infra.foundries.io/scheduler/job/634752">634752</a> (<code>rb8-hyd-02</code>) boot through the launch with PCR 17/18/19 of both banks equal to <code>dlme-pcr.txt</code>; <a href="https://lava.infra.foundries.io/scheduler/job/634749">634749</a> is the negative test (<a href="#howtouse">below</a>).</p>
+
+<h2 id="goldenpcr">Step 0 (build time): precompute the expected PCRs, <code>dlme-pcr.txt</code></h2>
+<p>
+Before anything boots, the build already knows what the dynamic launch <em>should</em> measure. The
+<code>dlme</code> make target, after it assembles <code>dlme.img</code>, runs
+<code>lemans/dlme/dlme-pcr.py</code> and writes <strong><code>lemans/output/dlme-pcr.txt</code></strong>: six
+lines, PCR&nbsp;17/18/19 in both banks (SHA-256 and SHA-384). This is the <strong>first step of the whole scheme</strong>:
+it produces the <strong>expected PCR values</strong> that the running board can be checked against, though, as
+spelled out below, that check is <em>manual</em> today and nothing on the board or in the automated test performs it.
+</p>
+<p>
+Crucially, <strong>no TPM is involved in generating the file</strong>. The script <em>replays the DRTM event-log
+arithmetic offline</em>: starting from the locality-4 reset value (all zeros), it folds in exactly the events the
+firmware will record at runtime, computing <code>PCR = H(PCR ‖ H(data))</code> per event, in each bank. The inputs
+mirror the runtime measurers one-for-one:
+</p>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>PCR</th><th>Replayed events (in order)</th><th>What it pins</th><th>Who records it at runtime</th></tr></thead>
+<tbody>
+<tr><td><b>17</b></td><td>DCE (<code>0x00</code>, no NW DCE) · PCR schema (<code>0x00</code>, features 0) · separator <code>"ARM_DRTM"</code></td>
+  <td><b>Constant</b> for this platform: independent of the images</td><td>BL31 DCE, locality 4</td></tr>
+<tr><td><b>18</b></td><td>PCR schema · DCE public key (<code>0x00</code>) · the <b><code>dlme.img</code> bytes</b> · entry-point offset (8 zero bytes) · separator</td>
+  <td>The <b>DLME image</b> (Xen + DTB + trampoline + dom0 payload container)</td><td>BL31 DCE, locality 4</td></tr>
+<tr><td><b>19</b></td><td>SHA-256 of the <b>dom0 kernel <code>Image</code></b>, then the <b>initramfs</b>, then the <b>command line</b> (no NUL)</td>
+  <td>What the DLME starts: <b>dom0</b></td><td>Xen DLME, locality 2</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 350" role="img" aria-label="Build-time PCR prediction compared against runtime measurement">
+  <defs>
+    <marker id="g-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#64748b"/></marker>
+    <marker id="g-cmp" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#c2721a"/></marker>
+  </defs>
+
+  <!-- lane headers -->
+  <text x="230" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#2c3e50">Step 0: build host (offline, no TPM)</text>
+  <text x="890" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#2c3e50">Later: on the board (live TPM)</text>
+
+  <!-- left lane: build -->
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="80" y="44" width="300" height="78" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+    <text x="230" y="64" font-weight="700">inputs that will be measured</text>
+    <text x="230" y="82" fill="#1d6fa5">dlme.img · dom0 Image · initramfs · cmdline</text>
+    <text x="230" y="100" fill="#1d6fa5">(the exact bytes that get flashed)</text>
+
+    <rect x="80" y="140" width="300" height="56" rx="6" fill="#fff" stroke="#2980b9"/>
+    <text x="230" y="162" font-weight="700">dlme-pcr.py</text>
+    <text x="230" y="180" fill="#1d6fa5">replays H(PCR ‖ H(data)) from loc-4 reset</text>
+
+    <rect x="80" y="216" width="300" height="66" rx="6" fill="#dbeafe" stroke="#2980b9" stroke-width="2"/>
+    <text x="230" y="240" font-weight="700" fill="#174b74">dlme-pcr.txt</text>
+    <text x="230" y="258" fill="#1d6fa5">expected PCR 17/18/19</text>
+    <text x="230" y="273" fill="#1d6fa5">sha256 + sha384 · not flashed</text>
+  </g>
+
+  <!-- right lane: runtime -->
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="740" y="44" width="300" height="78" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+    <text x="890" y="64" font-weight="700">firmware extends the real TPM</text>
+    <text x="890" y="82" fill="#1f7a50">DCE → PCR 17/18 (loc 4);</text>
+    <text x="890" y="100" fill="#1f7a50">Xen → PCR 19 (loc 2)</text>
+
+    <rect x="740" y="140" width="300" height="56" rx="6" fill="#fff" stroke="#2e9e6b"/>
+    <text x="890" y="162" font-weight="700">dom0 reads the PCRs</text>
+    <text x="890" y="180" fill="#1f7a50" font-family="monospace" font-size="10.5">/sys/class/tpm/tpm0/pcr-{sha256,sha384}/{17,18,19}</text>
+
+    <rect x="740" y="216" width="300" height="66" rx="6" fill="#dff0e6" stroke="#2e9e6b" stroke-width="2"/>
+    <text x="890" y="240" font-weight="700" fill="#145c3a">measured PCR 17/18/19</text>
+    <text x="890" y="258" fill="#1f7a50">as the hardware actually recorded them</text>
+    <text x="890" y="273" fill="#1f7a50">this boot</text>
+  </g>
+
+  <!-- vertical arrows within lanes -->
+  <g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#g-ar)">
+    <line x1="230" y1="122" x2="230" y2="138"/>
+    <line x1="230" y1="196" x2="230" y2="214"/>
+    <line x1="890" y1="122" x2="890" y2="138"/>
+    <line x1="890" y1="196" x2="890" y2="214"/>
+  </g>
+
+  <!-- compare node -->
+  <rect x="498" y="222" width="124" height="54" rx="8" fill="#fdf3e6" stroke="#c2721a" stroke-width="2"/>
+  <text x="560" y="246" text-anchor="middle" font-size="15" font-weight="700" fill="#9a560f">compare  =?</text>
+  <text x="560" y="265" text-anchor="middle" font-size="10.5" fill="#9a560f">both banks, all 3</text>
+  <line x1="380" y1="249" x2="496" y2="249" stroke="#c2721a" stroke-width="2.2" fill="none" marker-end="url(#g-cmp)"/>
+  <line x1="740" y1="249" x2="624" y2="249" stroke="#c2721a" stroke-width="2.2" fill="none" marker-end="url(#g-cmp)"/>
+
+  <!-- verdict -->
+  <text x="560" y="306" text-anchor="middle" font-size="11.5" fill="#1f7a50" font-weight="700">match ⇒ booted exactly what was built</text>
+  <text x="560" y="324" text-anchor="middle" font-size="11" fill="#9a560f">differ ⇒ PCR 18: dlme.img changed · PCR 19: dom0 changed · PCR 17 is constant</text>
+</svg>
+<figcaption><b>Figure 3.</b> <code>dlme-pcr.txt</code> is the build-time prediction (left) of the PCR state a
+dynamic launch of this exact build must leave. It is the reference the live PCRs (right) are checked
+against, by hand today (nothing on the board reads this file; it rides along with the build for whoever runs the
+check). The file closes the loop between what was built and what actually booted.</figcaption>
+</figure>
+
+<h3 id="howtouse">Is <code>dlme-pcr.txt</code> used? How to use it?</h3>
+<p>
+<strong>Status today: it is a reference file only, and the check is manual.</strong> To be unambiguous:
+</p>
+<ul>
+<li>It is <strong>not flashed</strong> to the board.</li>
+<li>The board <strong>never reads it</strong>: no firmware or kernel stage consults it, and the boot behaves
+  identically whether the file exists or not.</li>
+<li><strong>Nothing automated compares against it.</strong> The automated board test (LAVA) boots through the launch
+  to a shell and records versions, but it does <em>not</em> diff the PCRs; the only prescribed comparison is done
+  by hand (below).</li>
+</ul>
+<p>
+So on its own the file does nothing. It becomes useful only when <em>a person</em> deliberately compares it against
+the live TPM. This is precisely the unbuilt "consume side" flagged in <a href="#nextsteps">Next steps</a> (gaps 1-2):
+the board <em>measures</em>, but nothing yet <em>acts</em> on the measurement.
+</p>
+
+<h4>Using it today: the manual check (in dom0)</h4>
+<ol>
+<li>Boot the board through the dynamic launch to the dom0 shell.</li>
+<li>Read the live PCRs from the TPM (served through OP-TEE's mediator):
+  the loop in the <a href="quick-start.html">Quick Start</a>, <strong>dTPM + DRTM</strong> tab, or <code>tpm2_pcrread sha256:17,18,19+sha384:17,18,19</code>.</li>
+<li>Compare the six lines to <code>lemans/output/dlme-pcr.txt</code> <em>from the same build</em>. <strong>All six must match.</strong></li>
+</ol>
+<p>Reading the result:</p>
+<ul>
+<li><b>All six match</b> → the board ran exactly the DCE, the DLME image and the dom0 this build produced.</li>
+<li><b>PCR 17 differs</b> → should not happen on this platform (its inputs are fixed); points at a firmware / DCE change.</li>
+<li><b>PCR 18 differs</b> → the DLME image (<code>dlme.img</code>: Xen + device tree + trampoline + payload container) is not the one built.</li>
+<li><b>PCR 19 differs</b> → dom0's kernel, initial RAM filesystem, or command line is not the one built.</li>
+</ul>
+<p><code>lemans/dlme/dlme-pcr.py &lt;dlme.img&gt; &lt;Image&gt; &lt;initrd&gt; &lt;dom0 cmdline&gt;</code> recomputes the values from the images, for example after changing one of them. Changing one byte of <code>dlme.img</code> outside the dom0 kernel, initramfs and command line (in Xen, or in the zero padding at its end) changes PCR 18 only; PCR 17 and 19 stay the same.</p>
+<p>
+That the manual check is meaningful is shown by LAVA job <a href="https://lava.infra.foundries.io/scheduler/job/634749">634749</a>: it flips one padding byte in
+<code>dlme.img</code>, and PCR&nbsp;18 (both banks) then lands exactly on the value the build-time replay predicts for
+the changed image, with PCR&nbsp;17 and&nbsp;19 unchanged.
+</p>
+
+<h4>Making it actually enforce (future work)</h4>
+<p>To turn the check from <em>informative</em> into <em>enforcing</em>, the expected values have to be consumed on the
+trust path (see <a href="#nextsteps">Next steps</a>):</p>
+<ul>
+<li><b>Local enforcement (sealing):</b> seal a secret (for example a disk-unlock key) to PCR&nbsp;17/18/19 in the
+  TPM, so it is released only when the live values match. A mismatch then blocks progress on the board itself,
+  with no external verifier.</li>
+<li><b>Remote attestation:</b> provision an attestation key, have the TPM sign a quote over PCR&nbsp;17/18/19, and have
+  a verifier that holds <code>dlme-pcr.txt</code> accept or reject the board. This also wants an event log (gap&nbsp;3)
+  so a mismatch can be explained, not just detected.</li>
+<li><b>Automated regression:</b> at a minimum, fold the dom0 comparison above into the LAVA test, so a drift from
+  <code>dlme-pcr.txt</code> fails the job instead of being eyeballed.</li>
+</ul>
+<div class="callout warn">
+Whichever path is taken, <code>dlme-pcr.txt</code> must be regenerated and re-pinned whenever <code>dlme.img</code> or
+the dom0 payload changes; otherwise every check fails (correctly) against a stale reference.
+</div>
+
+<h2 id="sequence">Sequence: measuring, validating, and every TPM op</h2>
+<p>Time runs top to bottom. <span class="pill p-meas">measure</span> = a measurement request to OP-TEE;
+<span class="pill p-tpm">TPM</span> = the real operation OP-TEE performs on the SPI chip;
+<span class="pill p-valid">check</span> = a validation / refusal that can stop the launch.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1140 960" role="img" aria-label="DRTM dynamic launch sequence diagram">
+  <defs>
+    <marker id="s-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#64748b"/></marker>
+    <marker id="s-meas" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#2563eb"/></marker>
+    <marker id="s-tpm"  markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#2e9e6b"/></marker>
+    <marker id="s-valid" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#c2721a"/></marker>
+  </defs>
+
+  <!-- lifeline x positions: UBoot 90, BL31 290, OPTEE 510, dTPM 700, Xen 905, dom0 1075 -->
+  <!-- participant heads -->
+  <g font-size="12" text-anchor="middle">
+    <g><rect x="35" y="18" width="110" height="46" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+       <text x="90" y="38" font-weight="700">U-Boot</text><text x="90" y="54" font-size="10.5" fill="#a05545">NS</text></g>
+    <g><rect x="233" y="18" width="114" height="46" rx="6" fill="#eef1f6" stroke="#64748b"/>
+       <text x="290" y="38" font-weight="700">BL31 / DCE</text><text x="290" y="54" font-size="10.5" fill="#4a555f">EL3</text></g>
+    <g><rect x="430" y="18" width="160" height="46" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+       <text x="510" y="36" font-weight="700">OP-TEE D-RTM LSP</text><text x="510" y="53" font-size="10.5" fill="#1f7a50">S-EL1 · 0x8100 / mediator</text></g>
+    <g><rect x="648" y="18" width="104" height="46" rx="6" fill="#dff0e6" stroke="#1f7a50"/>
+       <text x="700" y="38" font-weight="700">dTPM</text><text x="700" y="54" font-size="10.5" fill="#145c3a">SPI chip</text></g>
+    <g><rect x="850" y="18" width="110" height="46" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+       <text x="905" y="38" font-weight="700">Xen / DLME</text><text x="905" y="54" font-size="10.5" fill="#1d6fa5">EL2</text></g>
+    <g><rect x="1022" y="18" width="106" height="46" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+       <text x="1075" y="38" font-weight="700">dom0</text><text x="1075" y="54" font-size="10.5" fill="#a05545">EL1</text></g>
+  </g>
+  <!-- lifelines -->
+  <g stroke="#c3ccd3" stroke-width="1.3" stroke-dasharray="4 4">
+    <line x1="90" y1="64" x2="90" y2="910"/>
+    <line x1="290" y1="64" x2="290" y2="910"/>
+    <line x1="510" y1="64" x2="510" y2="910"/>
+    <line x1="700" y1="64" x2="700" y2="910"/>
+    <line x1="905" y1="64" x2="905" y2="910"/>
+    <line x1="1075" y1="64" x2="1075" y2="910"/>
+  </g>
+
+  <!-- phase labels -->
+  <g font-size="11" font-weight="700" fill="#8a96a0">
+    <rect x="20" y="78" width="1100" height="0" />
+  </g>
+
+  <!-- helper styling done inline -->
+  <!-- 0: U-Boot precondition check (self note) -->
+  <g>
+    <rect x="18" y="80" width="150" height="40" rx="4" fill="#fdf3e6" stroke="#c2721a"/>
+    <text x="93" y="96" text-anchor="middle" font-size="10.5" fill="#9a560f">check: EL3 present, caller EL,</text>
+    <text x="93" y="110" text-anchor="middle" font-size="10.5" fill="#9a560f">DLME size, features, LMB free</text>
+  </g>
+
+  <!-- 1: U-Boot -> BL31 launch -->
+  <line x1="90" y1="140" x2="286" y2="140" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="92" y="133" font-size="11.5" fill="#4a555f">DRTM_DYNAMIC_LAUNCH (SMC) · quiesce + clean D-cache</text>
+
+  <!-- 2: BL31 self: block DMA -->
+  <path d="M290,158 h58 v22 h-58" fill="none" stroke="#64748b" stroke-width="1.6"/>
+  <line x1="348" y1="180" x2="292" y2="180" stroke="#64748b" stroke-width="1.6" marker-end="url(#s-ctrl)"/>
+  <text x="300" y="196" font-size="11" fill="#4a555f">engage SMMU-500 (apps/PCIe/GPU): abort all NS DMA</text>
+
+  <!-- 3: BL31 -> OPTEE DL_EVENT -->
+  <line x1="290" y1="226" x2="506" y2="226" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="292" y="219" font-size="11.5" fill="#1d4ed8">FF-A DL_EVENT (src 0xffc0): DCE + PCR schema · declares banks</text>
+
+  <!-- 3b: OPTEE check banks -->
+  <rect x="408" y="236" width="206" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="511" y="249" text-anchor="middle" font-size="10" fill="#9a560f">check: chip active banks == declared (else refuse launch)</text>
+
+  <!-- 4: OPTEE -> dTPM loc4 hash -->
+  <line x1="510" y1="278" x2="696" y2="278" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="271" font-size="11.5" fill="#1f7a50">loc 4 _TPM_Hash_Start/Data/End → reset PCR 17-22, extend PCR 17</text>
+
+  <!-- 5: BL31 -> OPTEE extend PCR18 -->
+  <line x1="290" y1="320" x2="506" y2="320" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="292" y="313" font-size="11.5" fill="#1d4ed8">FF-A EXTEND PCR 18: dlme.img + entry point (sha256; sha384 lo/hi)</text>
+
+  <!-- 6: OPTEE -> dTPM extend PCR18 -->
+  <line x1="510" y1="352" x2="696" y2="352" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="345" font-size="11.5" fill="#1f7a50">loc 4 extend PCR 18 (SHA-256 + SHA-384 banks)</text>
+
+  <!-- 6b: BL31 on failure note -->
+  <rect x="180" y="366" width="226" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="293" y="379" text-anchor="middle" font-size="10" fill="#9a560f">on any TPM-hook failure: DRTM_REMEDIATION, stop: do not enter DLME</text>
+
+  <!-- 7: BL31 -> OPTEE open locality 2 -->
+  <line x1="290" y1="410" x2="506" y2="410" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="292" y="403" font-size="11.5" fill="#4a555f">FF-A OPEN_LOCALITY 2 (only after a recorded DL_EVENT)</text>
+
+  <!-- 8: BL31 -> Xen enter DLME -->
+  <line x1="290" y1="450" x2="901" y2="450" stroke="#64748b" stroke-width="2.4" marker-end="url(#s-ctrl)"/>
+  <text x="292" y="443" font-size="11.5" fill="#4a555f">enter DLME at trampoline 0x180000000 (EL2): fresh root of trust</text>
+
+  <!-- 9: Xen -> OPTEE DLME_EVENT PCR19 -->
+  <line x1="905" y1="496" x2="514" y2="496" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="520" y="489" font-size="11.5" fill="#1d4ed8" text-anchor="start">FF-A DLME_EVENT (src 0) PCR 19 × {dom0 kernel, initrd, cmdline}: fixed order</text>
+
+  <!-- 10: OPTEE -> dTPM PCR19 -->
+  <line x1="510" y1="528" x2="696" y2="528" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="521" font-size="11.5" fill="#1f7a50">loc 2 TPM2_PCR_Event → PCR 19 (all active banks)</text>
+
+  <!-- 11: Xen -> OPTEE close locality -->
+  <line x1="905" y1="570" x2="514" y2="570" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="520" y="563" font-size="11.5" fill="#4a555f" text-anchor="start">FF-A CLOSE_LOCALITY 2</text>
+  <rect x="690" y="580" width="230" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="805" y="593" text-anchor="middle" font-size="10" fill="#9a560f">check: Xen panics if the close fails</text>
+
+  <!-- 12: Xen -> OPTEE re-check refused -->
+  <line x1="905" y1="624" x2="514" y2="624" stroke="#c2721a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#s-valid)"/>
+  <text x="520" y="617" font-size="11.5" fill="#9a560f" text-anchor="start">FF-A DLME_EVENT again → endpoint must return DENIED</text>
+  <rect x="520" y="632" width="360" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="700" y="645" text-anchor="middle" font-size="10" fill="#9a560f">check: if not refused (wrong ID) or no CLOSE support → stop the boot</text>
+
+  <!-- 13: Xen -> dom0 start -->
+  <line x1="905" y1="680" x2="1071" y2="680" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="760" y="673" font-size="11.5" fill="#4a555f">start dom0 (EL1): now below the measured locality</text>
+
+  <!-- 14: dom0 -> OPTEE mediator -->
+  <line x1="1075" y1="726" x2="514" y2="726" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="520" y="719" font-size="11.5" fill="#1d4ed8" text-anchor="start">FF-A endpoint 1 → dtpm_mediator PTA: submit at locality 0 (read PCRs)</text>
+  <rect x="520" y="735" width="372" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="706" y="748" text-anchor="middle" font-size="10" fill="#9a560f">check: mediator refuses endpoints &gt; 1 (domUs) and reserved locality 4</text>
+
+  <!-- 15: OPTEE -> dTPM read -->
+  <line x1="510" y1="782" x2="696" y2="782" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="775" font-size="11.5" fill="#1f7a50">loc 0 TPM2 read PCR 17 / 18 / 19 (both banks)</text>
+
+  <!-- 16: dom0 compare note -->
+  <rect x="965" y="812" width="160" height="56" rx="4" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="1045" y="830" text-anchor="middle" font-size="10.5" fill="#9a560f">manual check (today):</text>
+  <text x="1045" y="845" text-anchor="middle" font-size="10.5" fill="#9a560f">compare PCR 17/18/19,</text>
+  <text x="1045" y="860" text-anchor="middle" font-size="10.5" fill="#9a560f">both banks, to dlme-pcr.txt</text>
+
+  <!-- phase dividers -->
+  <g stroke="#e1e4e5" stroke-width="1">
+    <line x1="20" y1="208" x2="1120" y2="208"/>
+    <line x1="20" y1="430" x2="1120" y2="430"/>
+    <line x1="20" y1="660" x2="1120" y2="660"/>
+  </g>
+  <g font-size="10.5" font-weight="700" fill="#aab4bc" text-anchor="end">
+    <text x="1116" y="204">① launch &amp; DMA lockdown</text>
+    <text x="1116" y="426">② DCE measures PCR 17/18 (locality 4)</text>
+    <text x="1116" y="656">③ DLME measures PCR 19 &amp; closes locality 2</text>
+    <text x="1116" y="902">④ dom0 runtime: read &amp; attest (locality 0)</text>
+  </g>
+</svg>
+<div class="legend">
+  <span><i style="border-top-color:#64748b"></i>control / launch flow</span>
+  <span><i style="border-top-color:#2563eb"></i>measurement request (FF-A)</span>
+  <span><i style="border-top-color:#2e9e6b"></i>real TPM op on the SPI chip</span>
+  <span><i style="border-top-color:#c2721a;border-top-style:dashed"></i>validation / refusal</span>
+</div>
+<figcaption><b>Figure 4.</b> The full dynamic launch. Blue arrows are measurement requests that firmware
+sends to OP-TEE; green arrows are the actual SPI TPM operations that only OP-TEE performs; amber boxes
+are the checks that can refuse or stop the launch. Note that no stage verifies a signature over the DLME
+before entering it: the DCE <em>measures</em> it and runs it; trust is established afterwards in step&nbsp;④.</figcaption>
+</figure>
+
+<!-- ================================================================= -->
+<h2 id="perstage">What each tree measures, validates, and does with the TPM</h2>
+
+<div class="grid2">
+
+  <div class="card">
+    <h3>arm-trusted-firmware: BL31 (EL3)</h3>
+    <p><b>Role:</b> the DRTM DCE, and the owner of the firewall.</p>
+    <ul>
+      <li><span class="pill p-meas">measures</span> the DCE + PCR schema into <b>PCR&nbsp;17</b> and
+        <code>dlme.img</code> + its entry point into <b>PCR&nbsp;18</b>, at <b>locality&nbsp;4</b>.</li>
+      <li><span class="pill p-valid">validates</span> DMA is blocked (abort-all on apps/PCIe/GPU SMMU-500); on any
+        TPM-hook failure records <code>DRTM_REMEDIATION_TPM</code> and stops rather than enter a DLME the TPM
+        does not describe.</li>
+      <li><span class="pill p-tpm">TPM:</span> drives nothing directly. Sends FF-A direct requests from SPMD
+        logical partition <code>0xffc0</code> to OP-TEE <code>0x8100</code>; staged SHA-384 in two requests.</li>
+      <li>Also programs QUP2/TLMM XPUs to make SE2 + GPIO&nbsp;86-89 secure-only (<code>QTI_SECURE_DTPM=1</code>).</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>optee_os: OP-TEE (S-EL1 SPMC)</h3>
+    <p><b>Role:</b> the only owner of the chip; the measurement engine for everyone else.</p>
+    <ul>
+      <li><span class="pill p-tpm">TPM:</span> drives the SPI chip (<code>tpm2_spi.c</code>, GENI SE&nbsp;15, CS&nbsp;0,
+        20&nbsp;MHz). Runs the locality-4 hash sequence, the PCR extends, and the locality-2 <code>TPM2_PCR_Event</code>.</li>
+      <li><span class="pill p-valid">validates:</span> active banks == declared (else refuse launch); locality 4
+        never exposed to NS (<code>NS_LOCALITIES=0x1</code>); only the DLME source ID (0) may send a DLME event, and
+        only while locality 2 is open; the mediator refuses FF-A endpoints &gt; 1 (i.e. everything but dom0).</li>
+      <li>Two endpoints: the <b>D-RTM LSP</b> (<code>0x8100</code>) for the launch, the <b>dtpm_mediator PTA</b> for
+        dom0 runtime use.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>u-boot: U-Boot proper (NS)</h3>
+    <p><b>Role:</b> issues the launch; measures nothing; has no TPM access.</p>
+    <ul>
+      <li><span class="pill p-valid">validates</span> the launch preconditions (EL3 present, caller EL, DLME data
+        size, launch features, parameter page + DLME region free in LMB) <em>before</em> it quiesces, because the
+        <code>drtm launch</code> SMC only returns if refused.</li>
+      <li><span class="pill p-tpm">TPM:</span> <b>none.</b> Its OP-TEE driver speaks the SMC ABI only; OP-TEE is the
+        FF-A SPMC here and U-Boot has no FF-A transport (console: <code>OP-TEE api uid mismatch</code>). Expected.</li>
+      <li>The <code>drtm</code> command: <code>info</code> shows features + the persisted error code; <code>launch</code>
+        starts a DLME already in memory. Default bootcmd = the launch; no static fallback.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>xen: Xen (EL2)</h3>
+    <p><b>Role:</b> the DLME; measures what it starts before dropping privilege.</p>
+    <ul>
+      <li><span class="pill p-meas">measures</span> dom0's <b>kernel, initrd, and command line</b> into <b>PCR&nbsp;19</b>
+        at <b>locality&nbsp;2</b>, always in that fixed order (SHA-256 digest as <code>TPM2_PCR_Event</code> data; the TPM
+        hashes it in every active bank).</li>
+      <li><span class="pill p-valid">validates:</span> closes locality 2 and <b>panics if the close fails</b>; then
+        requires the endpoint to <b>refuse</b> a further measurement (a wrong ID or firmware without
+        <code>DRTM_CLOSE_LOCALITY</code> stops the boot); refuses an ACPI boot.</li>
+      <li><span class="pill p-tpm">TPM:</span> via FF-A source ID 0 to the OP-TEE endpoint named by
+        <code>drtm-tpm=0x8100</code> on Xen's command line. PCR 19 describes <b>dom0 only</b>; DT-built domains are
+        boot modules already in PCR 18.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>linux: dom0 (EL1)</h3>
+    <p><b>Role:</b> runtime TPM user and the point where measurements are read back.</p>
+    <ul>
+      <li><span class="pill p-tpm">TPM:</span> the <code>tpm_optee</code> transport core + a discrete-TPM driver bind to
+        the <code>dtpm_mediator</code> PTA over FF-A (endpoint&nbsp;1) and present a standard TPM2 chardev. Submits at a
+        TIS locality (default 0; debugfs <code>locality</code> knob).</li>
+      <li><span class="pill p-valid">validates (operator, by hand today):</span> reads PCR&nbsp;17/18/19 from
+        <code>/sys/class/tpm/tpm0/</code> in both banks and compares them to the build's <code>dlme-pcr.txt</code>.</li>
+      <li>Driver is kernel-access-only: user space cannot submit raw commands; DT reserves the SPI pins
+        (GPIO&nbsp;86-89) and disables the OP-TEE-owned SPI engine so Linux never touches it.</li>
+    </ul>
+  </div>
+
+  <div class="card" style="background:#f6f8fa;">
+    <h3>Trust boundary, stated plainly</h3>
+    <p>DRTM gives you a <b>measured</b> chain rooted at EL3, with all DMA blocked during the launch, recorded in a
+    TPM the normal world cannot forge into. It does <b>not</b> verify a signature over Xen or dom0 before running
+    them. The measurements only mean something once step&nbsp;④ compares them against the expected
+    <code>dlme-pcr.txt</code>; today only the manual dom0 check (local enforcement or remote attestation is future work).
+A mismatch is how a tampered DLME is
+    caught, <em>after</em> the fact, not before.</p>
+  </div>
+
+</div>
 
   <h2 id="drtm">DRTM: where it stands</h2>
   <p>The target follows the tboot model: the DCE measures the DLME into PCR 17/18 at locality 4 through the secure-world dTPM, and Xen measures dom0 at locality 2 into PCR 19.</p>
@@ -186,10 +846,90 @@ done; done
       <tr><td>BL31 to OP-TEE measurement path (SPMD to SPMC direct message), normal-world firewall on the TPM</td><td><span class="tag g">done</span></td><td>The D-RTM PCRs are extended at locality 4 through OP-TEE; with <code>QTI_SECURE_DTPM=1</code> the dTPM SPI engine and pads are secure only.</td></tr>
       <tr><td>U-Boot launch preamble (<code>DRTM_DYNAMIC_LAUNCH</code> from U-Boot)</td><td><span class="tag g">done</span></td><td>The default boot command (<a href="#launch">below</a>).</td></tr>
       <tr><td>Xen as the DLME (non-EFI entry, dom0 measurement)</td><td><span class="tag g">done</span></td><td><code>dlme.img</code>, built by <code>make all</code>; Xen measures dom0 into PCR 19.</td></tr>
-      <tr><td>DRTM event log for the DLME and dom0</td><td><span class="tag w">open</span></td><td>BL31 writes it into the DLME data; nothing hands it to dom0 yet.</td></tr>
     </tbody>
   </table>
   </div>
+
+<h2 id="nextsteps">Next steps and missing features</h2>
+<p>
+What exists today is a solid <strong>measured-launch foundation</strong>: a correctly-owned TPM, a real device-memory
+lockdown during the launch, and a fresh root of trust rooted at EL3. What is largely <em>unbuilt</em> is the
+<strong>consume side</strong>: nothing on the board yet <em>acts</em> on the measurements, and the static firmware
+before the launch is measured nowhere. The gaps below are ordered roughly by how much they limit real-world use.
+</p>
+
+<h3>Why U-Boot does not use the TPM, and whether it should</h3>
+<p>Three independent reasons keep U-Boot off the TPM, any one of them sufficient:</p>
+<ul>
+<li><b>No transport.</b> U-Boot's OP-TEE driver speaks only the Secure Monitor Call interface; OP-TEE here is the
+  FF-A secure partition manager, and U-Boot has no FF-A client, so the two cannot talk (console:
+  <code>OP-TEE api uid mismatch</code>).</li>
+<li><b>Firewall.</b> With the TPM-bus firewall on, the serial engine and pins are secure-only; any normal-world access
+  to them faults. U-Boot is physically walled off from the chip.</li>
+<li><b>Design intent.</b> U-Boot is normal-world code whose only job is to <em>request</em> the launch. DRTM exists
+  precisely to make the measured environment independent of the bootloader that launched it, so measuring anything
+  from U-Boot would reintroduce the dependency DRTM removes.</li>
+</ul>
+<p>
+<strong>Should it? For this model, no; and keeping it out is correct.</strong> Giving U-Boot TPM access would mean
+either adding an FF-A client to it or relaxing the firewall; both widen the attack surface and contradict "the secure
+world owns the chip," while buying nothing, since U-Boot is unverified (test-signed) code that DRTM is designed to
+distrust. The <em>only</em> reason to wire U-Boot to the TPM would be to add a <strong>separate</strong> Static Root of
+Trust for Measurement (populate PCRs 0-7 so the early firmware is itself attestable, or seal a U-Boot-stage secret):
+a different feature, not a fix to DRTM. The current "U-Boot touches nothing" is the right call; the work to do is
+below.
+</p>
+
+<h3>Gaps in the current chain</h3>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>#</th><th>Gap</th><th>What is missing today</th><th>Consequence</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Measurement without enforcement</td>
+  <td>Nothing on the board acts on the PCRs: no secret sealed to PCR 17/18/19, no policy that halts on a bad value. The DCE measures <code>dlme.img</code> and runs it regardless.</td>
+  <td>A tampered DLME still boots all the way to dom0; detection is entirely off-board.</td>
+  <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
+<tr><td>2</td><td>No attestation plumbing</td>
+  <td>No Attestation/Endorsement Key provisioning, no TPM quote, no verifier integration in-tree. The LAVA job boots to a shell and records versions; it does not even diff the PCRs against <code>dlme-pcr.txt</code>.</td>
+  <td>The one backstop for gap&nbsp;1 (remote attestation) is aspirational, not wired in.</td>
+  <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
+<tr><td>3</td><td>No event log</td>
+  <td>The platform exposes no Trusted Computing Group event log (<code>CFG_CORE_TPM_EVENT_LOG</code> is off); a verifier gets only final PCR values, not the sequence of events.</td>
+  <td>A mismatch cannot be walked back to the offending event, and standard attestation tooling that replays a log does not apply.</td>
+  <td><span style="color:#c2721a;font-weight:700;">Med-High</span></td></tr>
+<tr><td>4</td><td>No Static Root of Trust for Measurement</td>
+  <td>PCRs 0-7 are unused; the pre-launch firmware (XBL, U-Boot SPL, BL31, OP-TEE itself) is measured nowhere.</td>
+  <td>DRTM re-roots at EL3 by design, but the integrity of the firmware <em>doing</em> the launch is attested by nothing on this board.</td>
+  <td><span style="color:#9a560f;font-weight:700;">Med (by design)</span></td></tr>
+<tr><td>5</td><td>Provisional persistent-error slot</td>
+  <td>The DRTM error code lives in a PMIC scratch-memory slot (<code>0x70b8-0x70bf</code>) the firmware itself calls provisional, adjacent to boot-firmware-owned range, allocation not guaranteed.</td>
+  <td>The remediation / anti-replay state sits on unreserved storage and could collide with firmware use.</td>
+  <td><span style="color:#c2721a;font-weight:700;">Med</span></td></tr>
+<tr><td>6</td><td>Device-memory lockdown has a known hole</td>
+  <td>BL31 aborts all non-secure System MMU streams for the launch but does <em>not</em> restrict Generic Interrupt Controller LPI/ITS table accesses ("as on every DRTM platform today").</td>
+  <td>An interrupt-translation path remains a potential device route into memory during the launch.</td>
+  <td><span style="color:#c2721a;font-weight:700;">Med</span></td></tr>
+<tr><td>7</td><td>Only dom0 is individually measured</td>
+  <td>PCR&nbsp;19 covers dom0's kernel, initial RAM filesystem and command line only. Device-tree-built guest domains are folded opaquely into <code>dlme.img</code> (PCR&nbsp;18); an ACPI boot is refused.</td>
+  <td>Per-guest launch integrity is not individually attestable.</td>
+  <td><span style="color:#9a560f;font-weight:700;">Med</span></td></tr>
+<tr><td>8</td><td>No anti-rollback</td>
+  <td>Nothing binds the measured set to fuses or a monotonic counter.</td>
+  <td>A downgrade to an older but validly-measured DLME is not stopped locally; only a verifier tracking the current version would catch it.</td>
+  <td><span style="color:#9a560f;font-weight:700;">Med</span></td></tr>
+<tr><td>9</td><td>Coarse runtime TPM policy</td>
+  <td>Once dom0 holds the TPM character device, any kernel-side code can submit raw TPM2 commands at locality&nbsp;0. The mediator polices which FF-A endpoint (dom0 only) and reserves locality&nbsp;4, but nothing below that.</td>
+  <td>No command-level restriction on what the normal world may do with the chip at runtime.</td>
+  <td><span style="color:#2e7d46;font-weight:700;">Low-Med</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout key"><span class="ct">The headline</span>The hard parts (owning the chip correctly, blocking DMA, re-rooting at EL3, recording
+a replayable PCR set) are done. The missing work is mostly on the <em>consume</em> side (gaps 1-3): make the board
+<em>act</em> on a bad measurement (sealing / local policy), and ship real attestation (keys, a quote, an event log,
+and a verifier that holds <code>dlme-pcr.txt</code>). Static-firmware measurement (gap&nbsp;4) is a deliberate scope
+choice, not an oversight.
+</div>
 
   <h2 id="scenario">The validated DRTM scenario</h2>
   <p>The first proof on the board (2026-11-10, before the launch became the default boot) covered the DCE half of the launch: BL31 answers the DEN0113 calls, refuses malformed launches, turns on DMA protection and enters a DLME at NS-EL2 with every non-secure DMA stream blocked. The run below (<a href="https://lava.infra.foundries.io/scheduler/job/557870">LAVA job 557870</a>, <code>rb8-hyd-02</code>) uses this branch's TF-A and OP-TEE with a test U-Boot whose preboot issues the DRTM SMCs, and a small test DLME that reports what it sees; neither test piece is built by this branch.</p>
@@ -247,18 +987,49 @@ tpm2_getcap properties-fixed
 tpm2_pcrread sha256:17,18,19</code></pre>
 
   <h2 id="glossary">Glossary</h2>
-  <div class="tbl-scroll">
-  <table>
-    <tbody>
-      <tr><td><strong>DRTM</strong></td><td>Dynamic Root of Trust for Measurement: a late, measured launch of a small trusted environment, independent of the boot chain before it (Arm DEN0113; the x86 counterparts are Intel TXT and AMD SKINIT).</td></tr>
-      <tr><td><strong>DCE</strong></td><td>Dynamic Configuration Environment: the code that performs the launch, here the DRTM service in TF-A BL31.</td></tr>
-      <tr><td><strong>DLME</strong></td><td>Dynamically Launched Measured Environment: what gets launched and measured, here Xen.</td></tr>
-      <tr><td><strong>SPMD / SPMC</strong></td><td>The TF-A dispatcher and the secure partition manager of FF-A; with <code>SPMD_SPM_AT_SEL2=0</code> OP-TEE is the SPMC at S-EL1.</td></tr>
-      <tr><td><strong>FF-A</strong></td><td>Arm Firmware Framework for A-profile: the messaging ABI between the normal world, the hypervisor and the secure world.</td></tr>
-      <tr><td><strong>Locality</strong></td><td>TPM access level. PCR 17 and 18 are reset only from locality 4 and cannot be extended from locality 0 or 1; PCR 19 is extended from locality 2, the DLME's own measurements.</td></tr>
-    </tbody>
-  </table>
-  </div>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Term</th><th>Expansion and meaning</th></tr></thead>
+<tbody>
+<tr><td><b>TPM</b> (TPM2)</td><td>Trusted Platform Module (version 2.0): the security chip holding the PCRs.</td></tr>
+<tr><td><b>PCR</b></td><td>Platform Configuration Register: an append-only (extend-only) hash register inside the TPM.</td></tr>
+<tr><td><b>DRTM</b> / D-RTM</td><td>Dynamic Root of Trust for Measurement: the Arm specification <em>DEN0113</em> implemented here (the x86 counterparts are Intel TXT and AMD SKINIT).</td></tr>
+<tr><td><b>S-RTM</b></td><td>Static Root of Trust for Measurement: measured boot from power-on (would use PCRs 0-7); not done on this board.</td></tr>
+<tr><td><b>DCE</b></td><td>Dynamic Configuration Environment: the EL3 firmware that performs and measures the launch (here TF-A BL31).</td></tr>
+<tr><td><b>DLME</b></td><td>Dynamically Launched Measured Environment: the launched, measured software (here Xen).</td></tr>
+<tr><td><b>EL3 / EL2 / EL1</b></td><td>Arm Exception Levels: EL3 = secure monitor / firmware, EL2 = hypervisor, EL1 = OS kernel. <b>S-EL1</b> = Secure EL1.</td></tr>
+<tr><td><b>TF-A</b></td><td>Trusted Firmware-A: the Arm reference secure firmware; provides <b>BL31</b> (Boot Loader stage 3-1), its EL3 runtime.</td></tr>
+<tr><td><b>OP-TEE</b></td><td>Open Portable Trusted Execution Environment: the secure-world operating system that owns the TPM chip here.</td></tr>
+<tr><td><b>FF-A</b></td><td>Firmware Framework for Arm A-profile: the messaging interface between firmware components / secure partitions.</td></tr>
+<tr><td><b>SPMC / SPMD</b></td><td>Secure Partition Manager Core / Dispatcher: the FF-A manager. OP-TEE is the SPMC (S-EL1); BL31 hosts the SPMD (EL3).</td></tr>
+<tr><td><b>SMC</b></td><td>Secure Monitor Call: the instruction and calling convention used to enter EL3.</td></tr>
+<tr><td><b>LSP</b></td><td>Logical Secure Partition: an FF-A endpoint implemented inside OP-TEE core (the D-RTM measurement endpoint, ID 0x8100).</td></tr>
+<tr><td><b>PTA</b></td><td>Pseudo Trusted Application: an in-core OP-TEE service callable from the normal world (the dTPM mediator).</td></tr>
+<tr><td><b>DMA</b></td><td>Direct Memory Access: a device reading/writing memory without the CPU; what the launch must block.</td></tr>
+<tr><td><b>SMMU</b></td><td>System Memory Management Unit: the Arm input/output MMU that gates device DMA (SMMU-500 is the implementation here).</td></tr>
+<tr><td><b>SPI</b></td><td>Serial Peripheral Interface: the bus the discrete TPM sits on.</td></tr>
+<tr><td><b>TIS / TCG PTP</b></td><td>TPM Interface Specification / Trusted Computing Group Platform TPM Profile: the register and locality protocol used over SPI.</td></tr>
+<tr><td><b>dTPM</b></td><td>discrete TPM: a real TPM chip (as opposed to a firmware TPM emulated in software).</td></tr>
+<tr><td><b>QUP / SE</b></td><td>Qualcomm Universal Peripheral / Serial Engine: the configurable serial controller; <b>SE2</b> is serial engine 2, wired to the TPM.</td></tr>
+<tr><td><b>TLMM / GPIO</b></td><td>Top-Level Mode Multiplexer (Qualcomm pin controller) / General-Purpose Input-Output pin.</td></tr>
+<tr><td><b>XPU</b></td><td>eXtended Protection Unit: a Qualcomm programmable address/peripheral firewall, used to make the TPM bus secure-only.</td></tr>
+<tr><td><b>NS</b></td><td>Non-Secure: the normal world (U-Boot, Xen, Linux), as opposed to the secure world.</td></tr>
+<tr><td><b>DID_VID</b></td><td>Device ID / Vendor ID: the TPM's identity register, read to confirm the chip is present.</td></tr>
+<tr><td><b>SHA-256 / SHA-384</b></td><td>Secure Hash Algorithm digest sizes: the two PCR banks kept active in parallel.</td></tr>
+<tr><td><b>SoC</b></td><td>System on Chip: the Lemans / QCS9100 application processor.</td></tr>
+<tr><td><b>DTS / DTB</b></td><td>Device Tree Source / Blob: the hardware description passed to Xen and Linux.</td></tr>
+<tr><td><b>ACPI</b></td><td>Advanced Configuration and Power Interface: firmware description tables; an alternative to device tree (an ACPI boot is refused here).</td></tr>
+<tr><td><b>LMB</b></td><td>Logical Memory Block: U-Boot's memory-reservation allocator, checked before the launch.</td></tr>
+<tr><td><b>GIC / LPI / ITS</b></td><td>Generic Interrupt Controller / Locality-specific Peripheral Interrupt / Interrupt Translation Service: an interrupt path whose memory accesses the launch does not restrict.</td></tr>
+<tr><td><b>PMIC / SDAM</b></td><td>Power Management Integrated Circuit / Shared Data Access Memory: scratch storage in the PMIC, used for the persistent DRTM error code.</td></tr>
+<tr><td><b>AK / EK</b></td><td>Attestation Key / Endorsement Key: TPM keys a remote verifier would use to trust a quote; not provisioned here.</td></tr>
+<tr><td><b>LAVA</b></td><td>Linaro Automated Validation Architecture: the automated board-test lab used to boot the build.</td></tr>
+<tr><td><b>EDL / qdl</b></td><td>Emergency Download mode / the USB flashing tool used to write images to the board.</td></tr>
+<tr><td><b>EFI / ESP</b></td><td>Extensible Firmware Interface / EFI System Partition: the FAT partition that carries <code>dlme.img</code>.</td></tr>
+<tr><td><b>Locality</b></td><td>TPM access level. PCR 17 and 18 are reset only from locality 4 and cannot be extended from locality 0 or 1; PCR 19 is extended from locality 2, the DLME's own measurements.</td></tr>
+</tbody>
+</table>
+</div>
 
   <div class="rtd-prevnext">
     <a href="index.html">← Back to index</a>
