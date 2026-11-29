@@ -107,8 +107,8 @@
 <thead><tr><th>Concern</th><th>Tree</th><th>Path / symbol</th></tr></thead>
 <tbody>
 <tr><td>DRTM service + PCR 17/18 hooks</td><td>arm-trusted-firmware</td><td><code>plat_drtm_tpm_dl_event()</code>, <code>plat_drtm_tpm_extend()</code>; QTI DRTM + firewall under <code>plat/qti</code> (<code>DRTM_SUPPORT=1</code>, <code>QTI_SECURE_DTPM</code>)</td></tr>
-<tr><td>D-RTM measurement endpoint (0x8100)</td><td>optee_os</td><td><code>core/arch/arm/lsp/lsp_tpm2_drtm.c</code>, <code>include/tpm2_drtm_lsp.h</code></td></tr>
-<tr><td>SPI TPM driver + NS mediator</td><td>optee_os</td><td><code>core/drivers/tpm2/tpm2_spi.c</code>, <code>core/pta/dtpm_mediator.c</code>, <code>plat-qcom/hoya/lemans/target.mk</code></td></tr>
+<tr><td>D-RTM measurement endpoint (0x8100)</td><td>optee_os</td><td><code>core/arch/arm/lsp/lsp_tpm2_drtm.c</code>, <code>core/arch/arm/include/tpm2_drtm_lsp.h</code></td></tr>
+<tr><td>SPI TPM driver + NS mediator</td><td>optee_os</td><td><code>core/drivers/tpm2/tpm2_spi.c</code>, <code>core/pta/dtpm_mediator.c</code>, <code>core/arch/arm/plat-qcom/hoya/lemans/target.mk</code></td></tr>
 <tr><td><code>drtm</code> command</td><td>u-boot</td><td><code>cmd/drtm.c</code>; <code>doc/usage/cmd/drtm.rst</code>; lemans default bootcmd</td></tr>
 <tr><td>DLME PCR 19 measurement</td><td>xen</td><td><code>xen/arch/arm/drtm.c</code>; <code>CONFIG_ARM_DRTM</code>, <code>drtm-tpm=</code></td></tr>
 <tr><td>Normal-world TPM driver</td><td>linux</td><td><code>tpm_optee</code> core + discrete-TPM driver; lemans-evk DTS pin reservation</td></tr>
@@ -434,7 +434,7 @@ Before anything boots, the build already knows what the dynamic launch <em>shoul
 <code>lemans/dlme/dlme-pcr.py</code> and writes <strong><code>lemans/output/dlme-pcr.txt</code></strong>: six
 lines, PCR&nbsp;17/18/19 in both banks (SHA-256 and SHA-384). This is the <strong>first step of the whole scheme</strong>:
 it produces the <strong>expected PCR values</strong> that the running board can be checked against, though, as
-spelled out below, that check is <em>manual</em> today and nothing on the board or in the automated test performs it.
+spelled out below, that check is <em>manual</em> today and nothing on the board or in the in-tree LAVA test performs it.
 </p>
 <p>
 Crucially, <strong>no TPM is involved in generating the file</strong>. The script <em>replays the DRTM event-log
@@ -534,7 +534,7 @@ check). The file closes the loop between what was built and what actually booted
 <li>It is <strong>not flashed</strong> to the board.</li>
 <li>The board <strong>never reads it</strong>: no firmware or kernel stage consults it, and the boot behaves
   identically whether the file exists or not.</li>
-<li><strong>Nothing automated compares against it.</strong> The automated board test (LAVA) boots through the launch
+<li><strong>Nothing in the tree compares against it.</strong> The in-tree LAVA job (<code>lemans/lava/flash-lava-xen.yaml</code>) boots through the launch
   to a shell and records versions, but it does <em>not</em> diff the PCRs; the only prescribed comparison is done
   by hand (below).</li>
 </ul>
@@ -685,9 +685,9 @@ the dom0 payload changes; otherwise every check fails (correctly) against a stal
   <line x1="510" y1="528" x2="696" y2="528" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
   <text x="512" y="521" font-size="11.5" fill="#1f7a50">loc 2 TPM2_PCR_Event → PCR 19 (all active banks)</text>
 
-  <!-- 11: Xen -> OPTEE close locality -->
-  <line x1="905" y1="570" x2="514" y2="570" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
-  <text x="520" y="563" font-size="11.5" fill="#4a555f" text-anchor="start">FF-A CLOSE_LOCALITY 2</text>
+  <!-- 11: Xen -> BL31 close locality (BL31 forwards it to OP-TEE) -->
+  <line x1="905" y1="570" x2="294" y2="570" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="300" y="563" font-size="11.5" fill="#4a555f" text-anchor="start">SMC DRTM_CLOSE_LOCALITY 2 (BL31 forwards it to OP-TEE)</text>
   <rect x="690" y="580" width="230" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
   <text x="805" y="593" text-anchor="middle" font-size="10" fill="#9a560f">check: Xen panics if the close fails</text>
 
@@ -815,7 +815,7 @@ before entering it: the DCE <em>measures</em> it and runs it; trust is establish
         TIS locality (default 0; debugfs <code>locality</code> knob).</li>
       <li><span class="pill p-valid">validates (operator, by hand today):</span> reads PCR&nbsp;17/18/19 from
         <code>/sys/class/tpm/tpm0/</code> in both banks and compares them to the build's <code>dlme-pcr.txt</code>.</li>
-      <li>Driver is kernel-access-only: user space cannot submit raw commands; DT reserves the SPI pins
+      <li>The mediator PTA takes kernel sessions only; user space reaches the TPM through <code>/dev/tpm0</code>. DT reserves the SPI pins
         (GPIO&nbsp;86-89) and disables the OP-TEE-owned SPI engine so Linux never touches it.</li>
     </ul>
   </div>
@@ -890,11 +890,11 @@ below.
   <td>A tampered DLME still boots all the way to dom0; detection is entirely off-board.</td>
   <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
 <tr><td>2</td><td>No attestation plumbing</td>
-  <td>No Attestation/Endorsement Key provisioning, no TPM quote, no verifier integration in-tree. The LAVA job boots to a shell and records versions; it does not even diff the PCRs against <code>dlme-pcr.txt</code>.</td>
+  <td>No Attestation/Endorsement Key provisioning, no TPM quote, no verifier integration in-tree. The in-tree LAVA job boots to a shell and records versions; it does not even diff the PCRs against <code>dlme-pcr.txt</code>.</td>
   <td>The one backstop for gap&nbsp;1 (remote attestation) is aspirational, not wired in.</td>
   <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
 <tr><td>3</td><td>No event log</td>
-  <td>The platform exposes no Trusted Computing Group event log (<code>CFG_CORE_TPM_EVENT_LOG</code> is off); a verifier gets only final PCR values, not the sequence of events.</td>
+  <td>BL31 writes the DRTM event log into the DLME data, but nothing hands it to dom0 (and OP-TEE's <code>CFG_CORE_TPM_EVENT_LOG</code> is off); a verifier gets only final PCR values, not the sequence of events.</td>
   <td>A mismatch cannot be walked back to the offending event, and standard attestation tooling that replays a log does not apply.</td>
   <td><span style="color:#c2721a;font-weight:700;">Med-High</span></td></tr>
 <tr><td>4</td><td>No Static Root of Trust for Measurement</td>
@@ -918,7 +918,7 @@ below.
   <td>A downgrade to an older but validly-measured DLME is not stopped locally; only a verifier tracking the current version would catch it.</td>
   <td><span style="color:#9a560f;font-weight:700;">Med</span></td></tr>
 <tr><td>9</td><td>Coarse runtime TPM policy</td>
-  <td>Once dom0 holds the TPM character device, any kernel-side code can submit raw TPM2 commands at locality&nbsp;0. The mediator polices which FF-A endpoint (dom0 only) and reserves locality&nbsp;4, but nothing below that.</td>
+  <td>Once dom0 holds the TPM character device, any kernel-side code, and user space through <code>/dev/tpm0</code>, can submit raw TPM2 commands at locality&nbsp;0. The mediator polices which FF-A endpoint (dom0 only) and reserves locality&nbsp;4, but nothing below that.</td>
   <td>No command-level restriction on what the normal world may do with the chip at runtime.</td>
   <td><span style="color:#2e7d46;font-weight:700;">Low-Med</span></td></tr>
 </tbody>
