@@ -88,28 +88,11 @@
     the development branch, on top of <code>features/lemans/security/dtpm</code>. Its <code>manifests/lemans.xml</code> pins every
     project to a tested commit (each from the <code>features/lemans/drtm</code> branch of Linux, TF-A, OP-TEE, Xen, U-Boot and the
     test definitions, and <code>build/</code> from this branch), and <code>lemans.mk</code> builds the FF-A firmware, BL31 with
-    the DRTM service and the Xen DLME launched by default. <code>docs/REPRODUCE-lemans-drtm.md</code> on that branch is the
-    step-by-step rebuild from a clean host.
+    the DRTM service and the Xen DLME launched by default.
   </div>
 
   <h2 id="building">Building it</h2>
-  <p>Same flow as the dTPM branch; only the branch name changes. <code>XEN=y</code> and <code>DRTM=y</code> are the defaults here.</p>
-<pre><code>mkdir sandbox.lemans &amp;&amp; cd sandbox.lemans
-repo init -u https://github.com/qualcomm-linux/qcom-buildroot \
-          -b features/lemans/security/dtpm-drtm -m manifests/lemans.xml
-repo sync -j4 --no-clone-bundle
-
-cd build
-make -j8 toolchains
-make all                  # OP-TEE SPMC, BL31 (SPMD + DRTM), U-Boot, Linux dom0, Buildroot, Xen, dlme.img, efi.bin
-make bootimage            # tz.mbn + uefi.elf
-make flash-lava           # package + flash a lab board (lemans/lava/flash-lava-xen.yaml)
-
-# optional: a fingerprint every stage prints at boot
-make all bootimage LOCALVERSION=-mybuild-001
-
-# the validated build also carries the dTPM firewall
-make all bootimage QTI_SECURE_DTPM=1 LOCALVERSION=-mybuild-001</code></pre>
+  <p>The <a href="quick-start.html">Quick Start</a>, <strong>dTPM + DRTM</strong> tab. <code>XEN=y</code> and <code>DRTM=y</code> are the defaults here. <code>LOCALVERSION=-mybuild-001</code> on the <code>make</code> lines adds a fingerprint every stage prints at boot; <code>make flash-lava</code> flashes a lab board (<code>lemans/lava/flash-lava-xen.yaml</code>).</p>
   <div class="callout key"><span class="ct">XEN=n DRTM=n</span>gives back the plain OP-TEE boot of the dTPM branch: <code>SPD=opteed</code>, OP-TEE on the SMC ABI, Linux from the UKI. This branch's U-Boot boots only through the DRTM launch, so such a build (and <code>XEN=y DRTM=n</code>) stops at the U-Boot prompt; boot it with <code>run do_boot</code>.</div>
 
   <h2 id="trees">Trees</h2>

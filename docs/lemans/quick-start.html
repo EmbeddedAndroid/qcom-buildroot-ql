@@ -356,6 +356,7 @@ make -j8 all         <span class="cmt"># linux-firmware is fetched automatically
 
   <div class="tabs">
     <button class="tab-btn active" data-panel="buildroot">Buildroot<span class="hint">manifest · local or remote</span></button>
+    <button class="tab-btn" data-panel="drtm">dTPM + DRTM<span class="hint">dtpm-drtm branch</span></button>
     <button class="tab-btn" data-panel="yocto">Yocto<span class="hint">stock BSP · local only</span></button>
     <button class="tab-btn" data-panel="kernel-on-yocto">Kernel on Yocto<span class="hint">local only</span></button>
   </div>
@@ -559,6 +560,45 @@ make flash-uki    <span class="grn"># reflash the kernel partition only — firm
   </p>
 
   </div><!-- /panel #buildroot -->
+
+  <!-- ═══════════════════ FLOW · dTPM + DRTM BRANCH ═══════════════════ -->
+  <div class="panel" id="drtm">
+
+    <div class="section-head">
+      <h2>Build and flash the dTPM + DRTM branch</h2>
+      <p>
+        Instead of steps 1 to 4, in a new sandbox, on
+        <code>features/lemans/security/dtpm-drtm</code>. U-Boot
+        launches Xen and dom0 through DRTM; <code>QTI_SECURE_DTPM=1</code> leaves
+        the TPM to OP-TEE only. See <a href="devel_lemans_security_dtpm_drtm.html">dTPM + DRTM</a>.
+      </p>
+    </div>
+
+    <div class="iter">
+      <div>
+        <div class="label">Build and flash</div>
+<pre>mkdir sandbox.lemans-drtm &amp;&amp; cd sandbox.lemans-drtm
+repo init -u <span class="accent">https://github.com/qualcomm-linux/qcom-buildroot</span> -b <span class="accent">features/lemans/security/dtpm-drtm</span> -m manifests/lemans.xml
+repo sync -j4 --no-clone-bundle
+cd build
+make -j8 toolchains
+make -j8 all <span class="accent">QTI_SECURE_DTPM=1</span>      <span class="cmt"># efi.bin carries dlme.img</span>
+make bootimage <span class="accent">QTI_SECURE_DTPM=1</span>
+make fetch-blobs
+make flash-bootimage
+make flash-uki</pre>
+      </div>
+
+      <div>
+        <div class="label">Check the PCRs in dom0</div>
+<pre><span class="cmt"># must equal lemans/output/dlme-pcr.txt of the build</span>
+for b in sha256 sha384; do for p in 17 18 19; do
+    echo "PCR $b $p $(cat /sys/class/tpm/tpm0/pcr-$b/$p)"
+done; done</pre>
+      </div>
+    </div>
+
+  </div><!-- /panel #drtm -->
 
   <!-- ═══════════════════ FLOW 2 · YOCTO (stock BSP) ═══════════════════ -->
   <div class="panel" id="yocto">
