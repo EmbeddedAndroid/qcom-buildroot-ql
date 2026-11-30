@@ -83,7 +83,7 @@
   </div>
 
   <h2 id="building">Building it</h2>
-  <p>The <a href="quick-start.html">Quick Start</a>, <strong>dTPM + DRTM</strong> tab. <code>XEN=y</code> and <code>DRTM=y</code> are the defaults here. <code>LOCALVERSION=-mybuild-001</code> on the <code>make</code> lines adds a fingerprint every stage prints at boot; <code>make flash-lava</code> flashes a lab board (<code>lemans/lava/flash-lava-xen.yaml</code>).</p>
+  <p>The <a href="quick-start.html">Quick Start</a>, <strong>dTPM + DRTM</strong> tab. <code>XEN=y</code> and <code>DRTM=y</code> are the defaults here. <code>LOCALVERSION=-mybuild-001</code> on the <code>make</code> lines adds a fingerprint every stage prints at boot; <code>make flash-bootimage</code> then <code>make flash-uki</code> flash the board.</p>
   <div class="callout key"><span class="ct">XEN=n DRTM=n</span>gives back the plain OP-TEE boot of the dTPM branch: <code>SPD=opteed</code>, OP-TEE on the SMC ABI, Linux from the UKI. This branch's U-Boot boots only through the DRTM launch, so such a build (and <code>XEN=y DRTM=n</code>) stops at the U-Boot prompt; boot it with <code>run do_boot</code>.</div>
 
   <h2 id="trees">Trees</h2>
@@ -425,7 +425,7 @@ drtm launch 0x180000000 0x10200000 ${filesize} 0x10000000</code></pre>
   <p>The DLME region is 258 MiB at 0x180000000 with the DLME data at 256 MiB; <code>dlme.img</code> must end below it, which <code>make</code> checks.</p>
   <div class="callout key"><span class="ct">A failed launch stops at the U-Boot prompt</span>There is no fallback to the static boot. U-Boot prints why and stops at its prompt when the firmware has no DRTM service, when it still holds an error code from an earlier launch, when <code>dlme.img</code> is missing from the ESP, or when <code>drtm launch</code> refuses the image before quiescing. When BL31 refuses the launch after U-Boot quiesced, U-Boot prints the DEN0113 code, records it as the error code and resets the board; the next boot stops at the prompt (if the firmware cannot record the code, U-Boot says so and the next boot launches again). A launch that fails inside BL31 after the D-RTM PCRs were reset panics BL31, recording an error code where it can. <code>drtm info</code> shows the code (also in <code>$drtm_error</code>); <code>drtm clear</code> clears it, and <code>boot</code> launches again. <code>run do_boot</code> boots Xen statically by hand (no D-RTM measurement). A saved U-Boot environment overrides the default boot command; <code>env default -a; saveenv</code> restores it.</div>
   <p>The event log of the launch (which BL31 writes into the DLME data) is not passed on to dom0 yet; until it is, the check is against the values computed from the measured images.</p>
-  <p>Validated on 2026-11-29 from a clean build of <code>manifests/lemans.xml</code> (fingerprint <code>QCDFP-261129-3217</code>, <code>QTI_SECURE_DTPM=1</code>): LAVA <a href="https://lava.infra.foundries.io/scheduler/job/634751">634751</a> (<code>rb8-hyd-03</code>) and <a href="https://lava.infra.foundries.io/scheduler/job/634752">634752</a> (<code>rb8-hyd-02</code>) boot through the launch with PCR 17/18/19 of both banks equal to <code>dlme-pcr.txt</code>; <a href="https://lava.infra.foundries.io/scheduler/job/634749">634749</a> is the negative test (<a href="#howtouse">below</a>).</p>
+  <p>Validated on 2026-11-29 from a clean build of <code>manifests/lemans.xml</code> (fingerprint <code>QCDFP-261129-3217</code>, <code>QTI_SECURE_DTPM=1</code>): two boards (<code>rb8-hyd-03</code> and <code>rb8-hyd-02</code>) boot through the launch with PCR 17/18/19 of both banks equal to <code>dlme-pcr.txt</code>; a third boot is the negative test (<a href="#howtouse">below</a>).</p>
 
 <h2 id="goldenpcr">Step 0 (build time): precompute the expected PCRs, <code>dlme-pcr.txt</code></h2>
 <p>
@@ -434,7 +434,7 @@ Before anything boots, the build already knows what the dynamic launch <em>shoul
 <code>lemans/dlme/dlme-pcr.py</code> and writes <strong><code>lemans/output/dlme-pcr.txt</code></strong>: six
 lines, PCR&nbsp;17/18/19 in both banks (SHA-256 and SHA-384). This is the <strong>first step of the whole scheme</strong>:
 it produces the <strong>expected PCR values</strong> that the running board can be checked against, though, as
-spelled out below, that check is <em>manual</em> today and nothing on the board or in the in-tree LAVA test performs it.
+spelled out below, that check is <em>manual</em> today and nothing on the board or in the in-tree test performs it.
 </p>
 <p>
 Crucially, <strong>no TPM is involved in generating the file</strong>. The script <em>replays the DRTM event-log
@@ -534,7 +534,7 @@ check). The file closes the loop between what was built and what actually booted
 <li>It is <strong>not flashed</strong> to the board.</li>
 <li>The board <strong>never reads it</strong>: no firmware or kernel stage consults it, and the boot behaves
   identically whether the file exists or not.</li>
-<li><strong>Nothing in the tree compares against it.</strong> The in-tree LAVA job (<code>lemans/lava/flash-lava-xen.yaml</code>) boots through the launch
+<li><strong>Nothing in the tree compares against it.</strong> The in-tree test boots through the launch
   to a shell and records versions, but it does <em>not</em> diff the PCRs; the only prescribed comparison is done
   by hand (below).</li>
 </ul>
@@ -560,7 +560,7 @@ the board <em>measures</em>, but nothing yet <em>acts</em> on the measurement.
 </ul>
 <p><code>lemans/dlme/dlme-pcr.py &lt;dlme.img&gt; &lt;Image&gt; &lt;initrd&gt; &lt;dom0 cmdline&gt;</code> recomputes the values from the images, for example after changing one of them. Changing one byte of <code>dlme.img</code> outside the dom0 kernel, initramfs and command line (in Xen, or in the zero padding at its end) changes PCR 18 only; PCR 17 and 19 stay the same.</p>
 <p>
-That the manual check is meaningful is shown by LAVA job <a href="https://lava.infra.foundries.io/scheduler/job/634749">634749</a>: it flips one padding byte in
+That the manual check is meaningful is shown by the negative test: it flips one padding byte in
 <code>dlme.img</code>, and PCR&nbsp;18 (both banks) then lands exactly on the value the build-time replay predicts for
 the changed image, with PCR&nbsp;17 and&nbsp;19 unchanged.
 </p>
@@ -575,7 +575,7 @@ trust path (see <a href="#nextsteps">Next steps</a>):</p>
 <li><b>Remote attestation:</b> provision an attestation key, have the TPM sign a quote over PCR&nbsp;17/18/19, and have
   a verifier that holds <code>dlme-pcr.txt</code> accept or reject the board. This also wants an event log (gap&nbsp;3)
   so a mismatch can be explained, not just detected.</li>
-<li><b>Automated regression:</b> at a minimum, fold the dom0 comparison above into the LAVA test, so a drift from
+<li><b>Automated regression:</b> at a minimum, fold the dom0 comparison above into the automated test, so a drift from
   <code>dlme-pcr.txt</code> fails the job instead of being eyeballed.</li>
 </ul>
 <div class="callout warn">
@@ -839,9 +839,9 @@ A mismatch is how a tampered DLME is
     <thead><tr><th>Piece</th><th>State</th><th>Notes</th></tr></thead>
     <tbody>
       <tr><td>dTPM in OP-TEE, locality 4 refused to the normal world</td><td><span class="tag g">done</span></td><td>As on the dTPM branch; the tpm2 tests pass from dom0 under Xen.</td></tr>
-      <tr><td>Xen + dom0 + xl guests + OP-TEE over FF-A</td><td><span class="tag g">done</span></td><td>LAVA <a href="https://lava.infra.foundries.io/scheduler/job/557881">557881</a>: dom0, four parallel xl guests, OP-TEE xtest and FF-A from dom0 and from a guest, tpm2 tests.</td></tr>
-      <tr><td>DEN0113 service in BL31 (version, features, set/get error, launch)</td><td><span class="tag g">done</span></td><td>Exercised from U-Boot in LAVA <a href="https://lava.infra.foundries.io/scheduler/job/557870">557870</a> (test build, see <a href="#scenario">below</a>); unaligned parameters and a DLME in a secure carveout are refused.</td></tr>
-      <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU (<a href="https://lava.infra.foundries.io/scheduler/job/557870">557870</a>).</td></tr>
+      <tr><td>Xen + dom0 + xl guests + OP-TEE over FF-A</td><td><span class="tag g">done</span></td><td>On the board: dom0, four parallel xl guests, OP-TEE xtest and FF-A from dom0 and from a guest, tpm2 tests.</td></tr>
+      <tr><td>DEN0113 service in BL31 (version, features, set/get error, launch)</td><td><span class="tag g">done</span></td><td>Exercised from U-Boot (test build, see <a href="#scenario">below</a>); unaligned parameters and a DLME in a secure carveout are refused.</td></tr>
+      <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU.</td></tr>
       <tr><td>DRTM error record across reset</td><td><span class="tag g">done</span></td><td>Kept in a PMIC SDAM slot; U-Boot's boot command reads it with <code>drtm info</code>.</td></tr>
       <tr><td>BL31 to OP-TEE measurement path (SPMD to SPMC direct message), normal-world firewall on the TPM</td><td><span class="tag g">done</span></td><td>The D-RTM PCRs are extended at locality 4 through OP-TEE; with <code>QTI_SECURE_DTPM=1</code> the dTPM SPI engine and pads are secure only.</td></tr>
       <tr><td>U-Boot launch preamble (<code>DRTM_DYNAMIC_LAUNCH</code> from U-Boot)</td><td><span class="tag g">done</span></td><td>The default boot command (<a href="#launch">below</a>).</td></tr>
@@ -890,7 +890,7 @@ below.
   <td>A tampered DLME still boots all the way to dom0; detection is entirely off-board.</td>
   <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
 <tr><td>2</td><td>No attestation plumbing</td>
-  <td>No Attestation/Endorsement Key provisioning, no TPM quote, no verifier integration in-tree. The in-tree LAVA job boots to a shell and records versions; it does not even diff the PCRs against <code>dlme-pcr.txt</code>.</td>
+  <td>No Attestation/Endorsement Key provisioning, no TPM quote, no verifier integration in-tree. The in-tree test boots to a shell and records versions; it does not even diff the PCRs against <code>dlme-pcr.txt</code>.</td>
   <td>The one backstop for gap&nbsp;1 (remote attestation) is aspirational, not wired in.</td>
   <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
 <tr><td>3</td><td>No event log</td>
@@ -932,7 +932,7 @@ choice, not an oversight.
 </div>
 
   <h2 id="scenario">The validated DRTM scenario</h2>
-  <p>The first proof on the board (2026-11-10, before the launch became the default boot) covered the DCE half of the launch: BL31 answers the DEN0113 calls, refuses malformed launches, turns on DMA protection and enters a DLME at NS-EL2 with every non-secure DMA stream blocked. The run below (<a href="https://lava.infra.foundries.io/scheduler/job/557870">LAVA job 557870</a>, <code>rb8-hyd-02</code>) uses this branch's TF-A and OP-TEE with a test U-Boot whose preboot issues the DRTM SMCs, and a small test DLME that reports what it sees; neither test piece is built by this branch.</p>
+  <p>The first proof on the board (2026-11-10, before the launch became the default boot) covered the DCE half of the launch: BL31 answers the DEN0113 calls, refuses malformed launches, turns on DMA protection and enters a DLME at NS-EL2 with every non-secure DMA stream blocked. The run below (on <code>rb8-hyd-02</code>) uses this branch's TF-A and OP-TEE with a test U-Boot whose preboot issues the DRTM SMCs, and a small test DLME that reports what it sees; neither test piece is built by this branch.</p>
   <ol class="steps">
     <li><h4>Cold boot</h4>BL31 sets up the DRTM service next to the SPMD; OP-TEE starts as the S-EL1 SPMC. AOP, SAIL and CPUCP are DMA-capable but trusted (non-host platforms). The GPU SMMU is only engaged when GPU CX is on; at this point it is off.
 <pre><code>NOTICE:  BL31: v2.15.0(release):QCDFP-261110-3044
@@ -953,11 +953,11 @@ INFO:    SMMUv2 @0x15200000: 64 of 64 stream mapping groups Non-secure, NSCR0 0x
 <pre><code>DLME_APPS_FAULT_AFTER_UFS GFSR,GFSYNR0,GFSYNR1,GFAR 0x0000000080000002 0x0000000000000000 0x0000000000000100 0x0000000f536cb800
 DLME_DONE QCDFP-261110-3044</code></pre></li>
   </ol>
-  <div class="callout key"><span class="ct">The rest of the stack under Xen</span><a href="https://lava.infra.foundries.io/scheduler/job/557881">LAVA job 557881</a> (<code>rb8-hyd-03</code>) boots the same firmware and the kernel of this branch with the test rootfs: the tpm2 tests from dom0 (locality 4 refused to the normal world), OP-TEE xtest (37772 subtests, 0 failed), and the Xen tests (dom0, parallel xl guests, OP-TEE over FF-A from dom0 and from a guest).</div>
+  <div class="callout key"><span class="ct">The rest of the stack under Xen</span>A run on <code>rb8-hyd-03</code> boots the same firmware and the kernel of this branch with the test rootfs: the tpm2 tests from dom0 (locality 4 refused to the normal world), OP-TEE xtest (37772 subtests, 0 failed), and the Xen tests (dom0, parallel xl guests, OP-TEE over FF-A from dom0 and from a guest).</div>
 
   <h2 id="verify">Verification</h2>
   <p>This is the static boot of the 2026-11-11 build: U-Boot's EFI loader starts Xen, as <code>run do_boot</code> still does. The default boot is the DRTM launch (<a href="#launch">above</a>).</p>
-  <p><code>make flash-lava</code> on this branch from a clean <code>repo sync</code>, built with <code>LOCALVERSION=-QCDFP-261111-3050</code>, flashed and booted <a href="https://lava.infra.foundries.io/scheduler/job/559581">LAVA job 559581</a> on <code>rb8-hyd-03</code>. Every stage printed the fingerprint:</p>
+  <p><code>make flash-bootimage</code> then <code>make flash-uki</code> on this branch from a clean <code>repo sync</code>, built with <code>LOCALVERSION=-QCDFP-261111-3050</code>, flashed and booted <code>rb8-hyd-03</code>. Every stage printed the fingerprint:</p>
 <pre><code>U-Boot SPL 2026.07-rc4-QCDFP-261111-3050-g3902cb4183e0-dirty
 NOTICE:  BL31: v2.15.0(release):QCDFP-261111-3050
 I/TC: OP-TEE version: QCDFP-261111-3050 (gcc version 14.3.1 ...) aarch64
@@ -1023,7 +1023,6 @@ tpm2_pcrread sha256:17,18,19</code></pre>
 <tr><td><b>GIC / LPI / ITS</b></td><td>Generic Interrupt Controller / Locality-specific Peripheral Interrupt / Interrupt Translation Service: an interrupt path whose memory accesses the launch does not restrict.</td></tr>
 <tr><td><b>PMIC / SDAM</b></td><td>Power Management Integrated Circuit / Shared Data Access Memory: scratch storage in the PMIC, used for the persistent DRTM error code.</td></tr>
 <tr><td><b>AK / EK</b></td><td>Attestation Key / Endorsement Key: TPM keys a remote verifier would use to trust a quote; not provisioned here.</td></tr>
-<tr><td><b>LAVA</b></td><td>Linaro Automated Validation Architecture: the automated board-test lab used to boot the build.</td></tr>
 <tr><td><b>EDL / qdl</b></td><td>Emergency Download mode / the USB flashing tool used to write images to the board.</td></tr>
 <tr><td><b>EFI / ESP</b></td><td>Extensible Firmware Interface / EFI System Partition: the FAT partition that carries <code>dlme.img</code>.</td></tr>
 <tr><td><b>Locality</b></td><td>TPM access level. PCR 17 and 18 are reset only from locality 4 and cannot be extended from locality 0 or 1; PCR 19 is extended from locality 2, the DLME's own measurements.</td></tr>
