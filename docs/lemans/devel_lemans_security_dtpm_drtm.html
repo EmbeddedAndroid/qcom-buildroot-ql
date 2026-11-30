@@ -127,8 +127,8 @@ events. Writing such a fingerprint is called <strong>measuring</strong>.
 </p>
 <p>
 <strong>Dynamic Root of Trust for Measurement (DRTM)</strong> (the Arm specification <em>DEN0113</em>) lets the
-system start a fresh, measured software environment <em>at any time after power-on</em>, without trusting whatever
-ran before it. (The older model, <strong>Static Root of Trust for Measurement</strong>, measures everything from
+system start a fresh, measured software environment <em>at any time after power-on</em>, without depending on the
+normal-world software that ran before it (the secure firmware that implements the launch stays trusted; see below). (The older model, <strong>Static Root of Trust for Measurement</strong>, measures everything from
 the first instruction out of reset; DRTM instead creates a brand-new root part-way through the boot.) It is built
 for launching something like a hypervisor so that its exact contents are recorded in the TPM, independently of the
 bootloader that asked for the launch.
@@ -141,7 +141,7 @@ A dynamic launch has two named actors:
 <ul>
 <li><strong>DCE: Dynamic Configuration Environment.</strong> The trusted firmware that <em>performs</em> the launch.
   It runs at the highest privilege level (on Arm, <strong>Exception Level 3 (EL3)</strong>, the secure-monitor level).
-  The DCE blocks all device memory access, measures the thing being launched into the TPM, and only then jumps into
+  The DCE blocks device memory access (DMA), measures the thing being launched into the TPM, and only then jumps into
   it. On Lemans the DCE is <strong>Trusted Firmware-A (TF-A)</strong>'s EL3 runtime, <strong>BL31</strong>.</li>
 <li><strong>DLME: Dynamically Launched Measured Environment.</strong> The software that <em>gets</em> launched and
   measured: the new root of trust's first occupant. It is expected to measure whatever <em>it</em> then starts
@@ -154,11 +154,11 @@ A dynamic launch has two named actors:
 <ol>
 <li>The normal-world bootloader (<strong>U-Boot</strong>) asks the firmware for a dynamic launch of an image it has
   loaded into memory. It cannot measure anything itself: it only makes the request.</li>
-<li>The <strong>DCE</strong> (BL31) takes over at EL3. It <strong>blocks all device memory access</strong> so no
-  peripheral can tamper with memory during the launch, then <strong>measures</strong> itself and the launched image
+<li>The <strong>DCE</strong> (BL31) takes over at EL3. It <strong>blocks device memory access (DMA)</strong> so a
+  peripheral cannot tamper with memory during the launch, then <strong>measures</strong> itself and the launched image
   into the TPM.</li>
 <li>The DCE enters the <strong>DLME</strong> (Xen). From this point a fresh root of trust exists: the recorded
-  measurements describe the launched environment, no matter what booted before it.</li>
+  measurements describe the launched environment, no matter what normal-world software booted before it.</li>
 <li>The <strong>DLME</strong> measures what it is about to start (dom0's kernel, its initial RAM filesystem, and its
   command line) into the TPM, then gives up its special TPM access and runs that software.</li>
 <li>Afterwards, the TPM's registers hold a fingerprint of the whole launched chain. Comparing that fingerprint to a
@@ -177,6 +177,54 @@ secure-world operating system, OP-TEE, is allowed to reach</strong>. So BL31 and
 they send their measurements to OP-TEE, which performs the actual TPM operations on their behalf. The rest of this
 page traces that path in detail.
 </p>
+
+<h3 id="whydrtm">What provides the security, and why conform to the spec at all</h3>
+<p>
+Where does the security of a dynamic launch come from? Not the specification. It comes from the launch
+<strong>mechanics</strong>, which reduce to two ideas:
+</p>
+<ul>
+<li><strong>A measurement the normal world cannot forge.</strong> The launched image is measured into the TPM at
+  <strong>locality 4</strong>. Locality 4 carries weight only because the platform reserves it: here the TPM bus is
+  made secure-only by the EL3 firewall and OP-TEE owns the chip, so a value recorded at locality 4 can only have been
+  written by the secure world's launch, not by any normal-world code. (Implementing locality 4 is a TPM-driver
+  capability: OP-TEE's discrete TPM driver does it here.)</li>
+<li><strong>Isolation, so that what was measured is what runs.</strong> Between hashing the image and executing it,
+  nothing may alter the image in memory or divert execution. Concretely that means non-secure device memory access
+  (DMA) blocked, the <em>other CPU cores held</em> so none can rewrite the image, and the measured region and launch
+  parameters kept out of normal-world reach until the launched environment takes over. Keeping this isolation
+  <em>complete</em> is an <strong>EL3</strong> responsibility: it needs control of the system's memory-protection
+  units and CPU power state, which a Secure-EL1 TPM driver does not have. Locality 4 on its own, without this
+  isolation, is forgeable: a device <em>or a second core</em> overwrites the image after the hash, and the
+  measurement then certifies something that is not executing.</li>
+</ul>
+<p>
+So the security is a locality-4 measurement plus an EL3-enforced isolation window around it, and <em>that is where
+the difficulty lives</em>: making the isolation complete and correct. (It is not trivial even here: one device path,
+the interrupt controller's, is not yet closed; see <a href="#nextsteps">gap&nbsp;6</a>.) None of this is the DEN0113
+specification; you could implement these mechanics yourself, on this one platform, without conforming to it.
+</p>
+<p>
+<strong>So what does conforming to DEN0113 buy?</strong> No security primitive you could not build yourself; it buys
+<strong>agreement with parties you do not control</strong>:
+</p>
+<ul>
+<li>a <strong>standard way to request a launch</strong>, so software other than your own (for example a Linux
+  kexec-style launch) can trigger it through a documented call rather than a private one;</li>
+<li>a <strong>standard measurement and event-log format</strong>, so a remote verifier you did not write can read
+  PCR&nbsp;17/18/19 with off-the-shelf attestation tooling;</li>
+<li>and a <strong>reviewed definition of the mechanics above</strong>, so the isolation requirements are an agreed
+  checklist rather than something each vendor re-derives (and gets wrong).</li>
+</ul>
+<p>
+If none of that matters (your firmware, your verifier, one chip) the spec is overhead, and a home-grown
+locality-4 + isolation launch is a legitimate choice. The reason to conform is the opposite case: so the launch is a
+<strong>standard, reusable service</strong> that upstream firmware and other operating systems can build on, instead
+of a one-off vendor mechanism.
+</p>
+<div class="callout key"><span class="ct">The security is the mechanics, not the spec</span>The locality-4
+measurement and the EL3-enforced isolation provide the security; conforming to DEN0113 is what makes it portable,
+attestable, and agreed, so it is a reusable service rather than a one-off.</div>
 
   <h2 id="boot">The boot</h2>
 <p>The board boots a normal static chain up to U-Boot proper. The dynamic launch is a second,
@@ -643,7 +691,7 @@ the dom0 payload changes; otherwise every check fails (correctly) against a stal
   <!-- 2: BL31 self: block DMA -->
   <path d="M290,158 h58 v22 h-58" fill="none" stroke="#64748b" stroke-width="1.6"/>
   <line x1="348" y1="180" x2="292" y2="180" stroke="#64748b" stroke-width="1.6" marker-end="url(#s-ctrl)"/>
-  <text x="300" y="196" font-size="11" fill="#4a555f">engage SMMU-500 (apps/PCIe/GPU): abort all NS DMA</text>
+  <text x="300" y="196" font-size="11" fill="#4a555f">engage SMMU-500 (apps/PCIe/GPU): abort NS DMA through them</text>
 
   <!-- 3: BL31 -> OPTEE DL_EVENT -->
   <line x1="290" y1="226" x2="506" y2="226" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
@@ -739,7 +787,8 @@ the dom0 payload changes; otherwise every check fails (correctly) against a stal
 <figcaption><b>Figure 4.</b> The full dynamic launch. Blue arrows are measurement requests that firmware
 sends to OP-TEE; green arrows are the actual SPI TPM operations that only OP-TEE performs; amber boxes
 are the checks that can refuse or stop the launch. Note that no stage verifies a signature over the DLME
-before entering it: the DCE <em>measures</em> it and runs it; trust is established afterwards in step&nbsp;④.</figcaption>
+before entering it: the DCE <em>measures</em> it and runs it; trust is only established afterwards, by the comparison
+in step&nbsp;④ (manual today).</figcaption>
 </figure>
 
 <!-- ================================================================= -->
@@ -753,9 +802,9 @@ before entering it: the DCE <em>measures</em> it and runs it; trust is establish
     <ul>
       <li><span class="pill p-meas">measures</span> the DCE + PCR schema into <b>PCR&nbsp;17</b> and
         <code>dlme.img</code> + its entry point into <b>PCR&nbsp;18</b>, at <b>locality&nbsp;4</b>.</li>
-      <li><span class="pill p-valid">validates</span> DMA is blocked (abort-all on apps/PCIe/GPU SMMU-500); on any
-        TPM-hook failure records <code>DRTM_REMEDIATION_TPM</code> and stops rather than enter a DLME the TPM
-        does not describe.</li>
+      <li><span class="pill p-valid">protects</span> blocks non-secure DMA for the launch (apps/PCIe/GPU SMMU-500
+        set to abort; the interrupt-controller path is not covered, see gap&nbsp;6). On any TPM-hook failure records
+        <code>DRTM_REMEDIATION_TPM</code> and stops rather than enter a DLME the TPM does not describe.</li>
       <li><span class="pill p-tpm">TPM:</span> drives nothing directly. Sends FF-A direct requests from SPMD
         logical partition <code>0xffc0</code> to OP-TEE <code>0x8100</code>; staged SHA-384 in two requests.</li>
       <li>Also programs QUP2/TLMM XPUs to make SE2 + GPIO&nbsp;86-89 secure-only (<code>QTI_SECURE_DTPM=1</code>).</li>
@@ -822,7 +871,7 @@ before entering it: the DCE <em>measures</em> it and runs it; trust is establish
 
   <div class="card" style="background:#f6f8fa;">
     <h3>Trust boundary, stated plainly</h3>
-    <p>DRTM gives you a <b>measured</b> chain rooted at EL3, with all DMA blocked during the launch, recorded in a
+    <p>DRTM gives you a <b>measured</b> chain rooted at EL3, with device DMA blocked during the launch, recorded in a
     TPM the normal world cannot forge into. It does <b>not</b> verify a signature over Xen or dom0 before running
     them. The measurements only mean something once step&nbsp;④ compares them against the expected
     <code>dlme-pcr.txt</code>; today only the manual dom0 check (local enforcement or remote attestation is future work).
@@ -841,7 +890,7 @@ A mismatch is how a tampered DLME is
       <tr><td>dTPM in OP-TEE, locality 4 refused to the normal world</td><td><span class="tag g">done</span></td><td>As on the dTPM branch; the tpm2 tests pass from dom0 under Xen.</td></tr>
       <tr><td>Xen + dom0 + xl guests + OP-TEE over FF-A</td><td><span class="tag g">done</span></td><td>On the board: dom0, four parallel xl guests, OP-TEE xtest and FF-A from dom0 and from a guest, tpm2 tests.</td></tr>
       <tr><td>DEN0113 service in BL31 (version, features, set/get error, launch)</td><td><span class="tag g">done</span></td><td>Exercised from U-Boot (test build, see <a href="#scenario">below</a>); unaligned parameters and a DLME in a secure carveout are refused.</td></tr>
-      <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU.</td></tr>
+      <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU. The interrupt-controller (GIC LPI/ITS) path is not covered (gap&nbsp;6).</td></tr>
       <tr><td>DRTM error record across reset</td><td><span class="tag g">done</span></td><td>Kept in a PMIC SDAM slot; U-Boot's boot command reads it with <code>drtm info</code>.</td></tr>
       <tr><td>BL31 to OP-TEE measurement path (SPMD to SPMC direct message), normal-world firewall on the TPM</td><td><span class="tag g">done</span></td><td>The D-RTM PCRs are extended at locality 4 through OP-TEE; with <code>QTI_SECURE_DTPM=1</code> the dTPM SPI engine and pads are secure only.</td></tr>
       <tr><td>U-Boot launch preamble (<code>DRTM_DYNAMIC_LAUNCH</code> from U-Boot)</td><td><span class="tag g">done</span></td><td>The default boot command (<a href="#launch">below</a>).</td></tr>
@@ -883,7 +932,7 @@ below.
 <h3>Gaps in the current chain</h3>
 <div class="tbl-scroll">
 <table>
-<thead><tr><th>#</th><th>Gap</th><th>What is missing today</th><th>Consequence</th><th>Priority</th></tr></thead>
+<thead><tr><th>#</th><th>Gap</th><th>What is missing today</th><th>Consequence</th><th>Priority (my assessment)</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>Measurement without enforcement</td>
   <td>Nothing on the board acts on the PCRs: no secret sealed to PCR 17/18/19, no policy that halts on a bad value. The DCE measures <code>dlme.img</code> and runs it regardless.</td>
@@ -924,8 +973,8 @@ below.
 </tbody>
 </table>
 </div>
-<div class="callout key"><span class="ct">The headline</span>The hard parts (owning the chip correctly, blocking DMA, re-rooting at EL3, recording
-a replayable PCR set) are done. The missing work is mostly on the <em>consume</em> side (gaps 1-3): make the board
+<div class="callout key"><span class="ct">The headline</span>The hard parts (owning the chip correctly, blocking device DMA bar the interrupt-controller path (gap&nbsp;6), re-rooting at EL3, recording
+a replayable PCR set) are in place. The missing work is mostly on the <em>consume</em> side (gaps 1-3): make the board
 <em>act</em> on a bad measurement (sealing / local policy), and ship real attestation (keys, a quote, an event log,
 and a verifier that holds <code>dlme-pcr.txt</code>). Static-firmware measurement (gap&nbsp;4) is a deliberate scope
 choice, not an oversight.
