@@ -34,3 +34,7 @@ __pycache__/
 !/talos/input/README.md
 /talos/output/
 /talos/blobs/
+/pakala/input/*
+!/pakala/input/README.md
+/pakala/output/
+/pakala/blobs/

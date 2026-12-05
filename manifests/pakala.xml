@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <include name="manifests/common.xml" />
+  <remote name="qcl" fetch="https://github.com/qualcomm-linux" />
+  <remote name="ea"  fetch="https://github.com/EmbeddedAndroid" />
+
+  <project path="build" remote="qcl" name="qcom-buildroot.git" revision="main">
+    <linkfile src="pakala.mk" dest="build/Makefile" />
+  </project>
+
+  <remove-project                      name="linaro-swg/linux.git" />
+  <remove-project                      name="OP-TEE/optee_os.git" />
+  <extend-project                      name="OP-TEE/optee_client.git" revision="0dc5c96d268c81c000f16dcec330b9065ca2d309" />
+  <extend-project                      name="OP-TEE/optee_test.git"   revision="d0c44abc48147f481c9230cf1a0c93f58955147d" />
+
+  <project path="linux"                remote="ea" name="linux.git"                revision="0b3b9dd83f9e977678e8c23b43e794a4adda6d54" upstream="refs/tags/qcom/integration-20261107" clone-depth="1" sync-tags="false"/>
+  <project path="arm-trusted-firmware" remote="ea" name="arm-trusted-firmware.git" revision="5ef78c1532d785df3b9d88158f4f4cad17324a5d" upstream="refs/tags/qcom/integration-20261203" clone-depth="1" sync-tags="false"/>
+  <project path="optee_os"             remote="ea" name="optee_os.git"             revision="769ba3bab8ffd6b60eb21af0b5d57c9bfb72a9e9" upstream="refs/tags/qcom/integration-20261203" clone-depth="1" sync-tags="false"/>
+  <project path="u-boot"               remote="ea" name="u-boot.git"               revision="cae8e0b2535cfa8d605d655aafc90e9aa46a8e88" upstream="refs/tags/qcom/integration-20261031" clone-depth="1" sync-tags="false"/>
+</manifest>
