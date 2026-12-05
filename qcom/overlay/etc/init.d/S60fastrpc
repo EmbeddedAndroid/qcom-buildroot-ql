@@ -1,0 +1,61 @@
+#!/bin/sh
+#
+# FastRPC daemons, as the meta-qcom fastrpc units run them: one per DSP the
+# SoC has. A /dev/fastrpc-* node appears only once its DSP has booted and
+# opened the GLINK fastrpc channel, well after init runs, so each daemon
+# waits for its own node in the background, up to FASTRPC_NODE_TIMEOUT
+# seconds; a DSP the SoC lacks never delays the others.
+
+FASTRPC_NODE_TIMEOUT=${FASTRPC_NODE_TIMEOUT:-60}
+FASTRPC_PIDFILE=${FASTRPC_PIDFILE:-/var/run/fastrpc-start.pid}
+
+# wait_start <node> <daemon> [args...]: start the daemon once <node> or
+# <node>-secure exists.
+wait_start() {
+	node=$1
+	shift
+	n=0
+	while [ ! -e $node ] && [ ! -e $node-secure ]; do
+		if [ $n -ge $FASTRPC_NODE_TIMEOUT ]; then
+			echo "fastrpc: no $node after ${FASTRPC_NODE_TIMEOUT}s, not starting $*"
+			return
+		fi
+		sleep 1
+		n=$((n + 1))
+	done
+	echo "Starting $*"
+	exec "$@"
+}
+
+start_all() {
+	pids=
+	for d in "cdsp cdsprpcd" "cdsp1 cdsprpcd rootpd cdsp1" "adsp adsprpcd" \
+		 "adsp adsprpcd audiopd" "sdsp sdsprpcd" "gdsp0 gdsprpcd rootpd gdsp0" \
+		 "gdsp1 gdsprpcd rootpd gdsp1"; do
+		set -- $d
+		node=/dev/fastrpc-$1
+		shift
+		wait_start $node "$@" &
+		pids="$pids $!"
+	done
+	echo $pids >$FASTRPC_PIDFILE
+}
+
+case "$1" in
+start)
+	start_all
+	;;
+stop)
+	[ -f $FASTRPC_PIDFILE ] && kill $(cat $FASTRPC_PIDFILE) 2>/dev/null
+	rm -f $FASTRPC_PIDFILE
+	kill $(pidof adsprpcd cdsprpcd sdsprpcd gdsprpcd) 2>/dev/null
+	;;
+restart)
+	"$0" stop
+	"$0" start
+	;;
+*)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+	;;
+esac
