@@ -51,9 +51,13 @@ LAVA puts the test definitions and its helpers into an overlay that it
 normally unpacks into the deployed root filesystem. Here the root filesystem
 is the Buildroot initramfs inside the UKI, which LAVA cannot change. The job
 first downloads the flash tarball and the UKI ingredients (kernel, DTB,
-initramfs, UKI stub, `bootaa64.efi`; `flash-lava-test-package` packs them),
+initramfs, UKI stub and, where the board has one, `bootaa64.efi`;
+`flash-lava-test-package` packs them),
 and a `postprocess` container rebuilds the UKI with the overlay appended to
 the initramfs, writes `efi.bin` into a copy of the tarball and flashes that.
+Without a `bootaa64.efi` ingredient the rebuilt UKI is the
+`EFI/BOOT/bootaa64.efi` fallback entry, and the only copy on the ESP: a UKI
+with the test overlay is too big for two copies in 512 MB.
 The image stays as it is.
 
 ## Board variables

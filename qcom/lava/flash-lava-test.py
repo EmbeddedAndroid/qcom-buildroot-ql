@@ -95,8 +95,9 @@ def deploy_initramfs(a):
         "mmd -i efi.bin ::/EFI",
         "mmd -i efi.bin ::/EFI/BOOT",
         "mmd -i efi.bin ::/EFI/Linux",
-        "mcopy -i efi.bin ingredients/bootaa64.efi ::/EFI/BOOT/bootaa64.efi",
-        "mcopy -i efi.bin uki.efi ::/EFI/Linux/uki.efi",
+        "if [ -f ingredients/bootaa64.efi ]; then mcopy -i efi.bin ingredients/bootaa64.efi ::/EFI/BOOT/bootaa64.efi; "
+        "mcopy -i efi.bin uki.efi ::/EFI/Linux/uki.efi; "
+        "else mcopy -i efi.bin uki.efi ::/EFI/BOOT/bootaa64.efi; fi",
         "cp efi.bin flashout/efi.bin",
         "(cd flashout && tar -czf ../%s .)" % rebuilt,
         "ls -la %s" % rebuilt,
