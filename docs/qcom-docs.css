@@ -1,0 +1,36 @@
+/* Plain pages of the board portal: qcom/board.mk and the boards on it. */
+:root {
+  --accent:  #2980b9;
+  --ink:     #404040;
+  --muted:   #6b6b6b;
+  --border:  #e1e4e5;
+  --card-bg: #ffffff;
+  --page-bg: #f5f6f7;
+  --code-bg: #f3f4f6;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page-bg); color: var(--ink);
+  font-family: 'Lato', -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+}
+.wrap { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; }
+nav.crumbs { font-size: .9rem; margin-bottom: 1.5rem; }
+nav.crumbs a { color: var(--accent); text-decoration: none; }
+h1 { font-size: clamp(24px, 3.6vw, 34px); margin: 0 0 .3rem; }
+p.lede { color: var(--muted); margin: 0 0 2rem; font-size: 1.02rem; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 .6rem; padding-top: .4rem; border-top: 1px solid var(--border); }
+h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+a { color: var(--accent); }
+code { background: var(--code-bg); padding: .08em .3em; border-radius: 3px; font-size: .9em; }
+pre {
+  background: #1f2328; color: #e6edf3; padding: .9rem 1rem; border-radius: 6px;
+  overflow-x: auto; font-size: .88rem; line-height: 1.45;
+}
+pre code { background: none; padding: 0; color: inherit; }
+table { width: 100%; border-collapse: collapse; background: var(--card-bg); border: 1px solid var(--border); font-size: .92rem; margin: .4rem 0 1rem; }
+th, td { text-align: left; padding: .45rem .7rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: #fafbfc; }
+.table-wrap { overflow-x: auto; }
+.note { background: #eef6fb; border-left: 4px solid var(--accent); padding: .7rem 1rem; border-radius: 4px; margin: 1rem 0; }
+footer.site { text-align: center; margin-top: 3rem; color: var(--muted); font-size: .9rem; }

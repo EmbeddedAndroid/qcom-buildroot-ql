@@ -56,6 +56,22 @@
   }
   .board .cta:hover { background: #216a9c; }
 
+  /* Board matrix: one row per board. */
+  section.matrix { margin-top: 3rem; }
+  section.matrix h2 { font-size: 1.35rem; margin: 0 0 .4rem; }
+  section.matrix p { color: var(--muted); margin: 0 0 1rem; }
+  .table-wrap { overflow-x: auto; }
+  table.boards-matrix {
+    width: 100%; border-collapse: collapse; background: var(--card-bg);
+    border: 1px solid var(--border); font-size: .92rem;
+  }
+  table.boards-matrix th, table.boards-matrix td {
+    text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.boards-matrix th { background: #fafbfc; font-weight: 700; }
+  table.boards-matrix code { font-size: .88em; }
+  table.boards-matrix a { color: var(--accent); }
   footer.site { text-align: center; margin-top: 3rem; color: var(--muted); font-size: .9rem; }
   footer.site img { height: 24px; width: auto; margin-top: 12px; display: inline-block; }
 </style>
@@ -114,6 +130,28 @@
       </div>
     </article>
 
+  </section>
+
+  <section class="matrix">
+    <h2>Board matrix</h2>
+    <p>
+      Every board builds from its manifest:
+      <code>repo init -u https://github.com/qualcomm-linux/qcom-buildroot.git -m manifests/&lt;board&gt;.xml</code>,
+      then <code>make</code> in <code>build/</code>. Boards on
+      <a href="board-makefile.html"><code>qcom/board.mk</code></a> share one
+      makefile for the open boot stack.
+    </p>
+    <div class="table-wrap">
+    <table class="boards-matrix">
+      <thead>
+        <tr><th>Codename</th><th>SoC</th><th>Board</th><th>Makefile</th><th>Manifest</th><th>LAVA device type</th><th>Docs</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Lemans</td><td>SA8775P / QCS9075</td><td>IQ-9075 EVK</td><td><code>lemans.mk</code></td><td><code>manifests/lemans.xml</code></td><td><code>lemans-evk</code></td><td><a href="lemans/index.html">Lemans</a></td></tr>
+        <tr><td>Kodiak</td><td>QCM6490 / QCS6490</td><td>RB3 Gen 2</td><td><code>kodiak.mk</code></td><td><code>manifests/kodiak.xml</code></td><td><code>qcs6490-rb3gen2</code></td><td><a href="kodiak/index.html">Kodiak</a></td></tr>
+      </tbody>
+    </table>
+    </div>
   </section>
 
   <footer class="site">

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>qcom/board.mk: Open Boot Firmware on Qualcomm Platforms</title>
+<link rel="stylesheet" href="qcom-docs.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="crumbs"><a href="index.html">&larr; All boards</a></nav>
+
+<h1>qcom/board.mk</h1>
+<p class="lede">
+  One makefile for the open boot stack of the Qualcomm boards whose XBL
+  starts TF-A BL2. A board makefile sets its variables and includes it.
+</p>
+
+<h2>Boot chain</h2>
+<pre><code>XBL -> TF-A BL2 -> TF-A BL31 -> OP-TEE -> U-Boot -> Linux (UKI)</code></pre>
+<p>
+  XBL loads TF-A BL2 from the <code>tz</code> partition and the FIP image
+  from the <code>uefi</code> partition to DDR, then starts BL2 at EL3. BL2
+  loads BL31, OP-TEE (BL32) and U-Boot (BL33) from the FIP. U-Boot boots the
+  UKI on the ESP through UEFI. The UKI carries the kernel, the board DTB
+  (the <code>-el2</code> one: Linux runs at EL2 with no hypervisor
+  underneath) and the Buildroot initramfs, which is the root filesystem.
+  Linux starts the DSPs through the OP-TEE PAS service.
+</p>
+
+<h2>Build, sign, flash</h2>
+<pre><code>repo init -u https://github.com/qualcomm-linux/qcom-buildroot.git -m manifests/&lt;board&gt;.xml
+repo sync -j4 --no-clone-bundle
+cd build
+make -j$(nproc) toolchains
+make -j$(nproc)                  # bootimage + efi
+make tz-qti-sign SECTOOLS=... QTI_SIGN_DIR=... CASS_CAPABILITY=... \
+     QTI_SIGN_SERVER_URL=... QTI_SIGN_SERVER_PORT=...
+make flash-loader flash-kernel   # board in EDL on USB, or:
+make flash-lava-test             # a board in the LAVA lab (build with TEST=y first)</code></pre>
+
+<table>
+  <tr><th>Output (<code>&lt;board&gt;/output/</code>)</th><th>Partition</th><th>What it is</th></tr>
+  <tr><td><code>bl2.elf</code></td><td></td><td>TF-A BL2, the TZ image before signing</td></tr>
+  <tr><td><code>tz.mbn</code></td><td><code>tz_a</code>, <code>tz_b</code></td><td><code>bl2.elf</code> with a QTI signature (<code>tz-qti-sign</code>)</td></tr>
+  <tr><td><code>fip.elf</code></td><td><code>uefi_a</code>, <code>uefi_b</code></td><td>The FIP in an ELF loaded at <code>FIP_LOAD_ADDR</code>, with a qtestsign test signature</td></tr>
+  <tr><td><code>efi.bin</code></td><td><code>efi</code></td><td>FAT32 ESP: the UKI as <code>EFI/Linux/uki.efi</code> and <code>EFI/BOOT/bootaa64.efi</code></td></tr>
+  <tr><td><code>build-info.txt</code></td><td></td><td>The <code>BUILD_ID</code> of each output</td></tr>
+</table>
+
+<p>
+  Every invocation stamps <code>BUILD_ID</code> (default
+  <code>&lt;board&gt;-&lt;UTC date-time&gt;</code>) into the TF-A build string, the
+  OP-TEE version, the U-Boot and Linux versions and the rootfs
+  <code>/etc/issue</code>, so the console shows which build is running, and
+  the flash targets refuse a <code>tz.mbn</code> and <code>fip.elf</code> from
+  different builds.
+</p>
+
+<h2>Signing</h2>
+<p>
+  XBL authenticates the TZ image with the QTI authenticator even when secure
+  boot is disabled, so <code>tz.mbn</code> needs a QTI signature.
+  <code>make tz-qti-sign</code> gets one from the QTI remote signing service
+  (CASS) with sectools and the board's TZ security profile. Without access to
+  it, place a QTI-signed <code>tz.mbn</code> in <code>&lt;board&gt;/input/</code>:
+  the flash targets take it when there is none in <code>output/</code>. BL2
+  only loads the FIP, so a signed <code>tz.mbn</code> stays valid until the
+  TF-A tree changes. <code>fip.elf</code> and <code>efi.bin</code> need no
+  secret: qtestsign signs the FIP.
+</p>
+
+<h2>Targets</h2>
+<table>
+  <tr><th>Target</th><th>What it does</th></tr>
+  <tr><td><code>all</code></td><td><code>bootimage</code> and <code>efi</code></td></tr>
+  <tr><td><code>bootimage</code></td><td>OP-TEE, U-Boot, TF-A BL2 and FIP, <code>fip.elf</code></td></tr>
+  <tr><td><code>tz-qti-sign</code></td><td><code>tz.mbn</code> from <code>bl2.elf</code></td></tr>
+  <tr><td><code>efi</code></td><td>Linux, the DSP firmware, Buildroot, the UKI and <code>efi.bin</code></td></tr>
+  <tr><td><code>fetch-bootbinaries</code></td><td>Downloads the board's public boot binaries release (firehose programmer and the boot chain) and checks its SHA-256</td></tr>
+  <tr><td><code>flash-loader</code>, <code>flash-kernel</code></td><td>qdl writes <code>tz.mbn</code> and <code>fip.elf</code> to both slots, or <code>efi.bin</code></td></tr>
+  <tr><td><code>flash-lava-package</code></td><td>The qcomflash tarball a LAVA job flashes: boot chain, <code>tz</code>, <code>uefi</code> and <code>efi</code></td></tr>
+  <tr><td><code>flash-lava-test</code></td><td>Flashes a lab board, boots it and runs <code>&lt;board&gt;/lava/test-plan</code> (<a href="https://github.com/qualcomm-linux/qcom-buildroot/blob/main/qcom/lava/README.md"><code>qcom/lava</code></a>)</td></tr>
+  <tr><td><code>optee-os</code>, <code>u-boot</code>, <code>tfa</code>, <code>fip</code>, <code>linux</code>, <code>buildroot</code>, <code>dsp-firmware</code></td><td>One component; <code>*-clean</code> cleans it</td></tr>
+</table>
+
+<h2>Adding a board</h2>
+<p>A board is a makefile, a directory and a manifest:</p>
+<table>
+  <tr><th>File</th><th>Contents</th></tr>
+  <tr><td><code>&lt;board&gt;.mk</code></td><td>The board variables, then <code>include qcom/board.mk</code></td></tr>
+  <tr><td><code>&lt;board&gt;/dsp-firmware.sha256</code></td><td>SHA-256 of every DSP and GPU firmware file and FastRPC runtime file the rootfs gets</td></tr>
+  <tr><td><code>&lt;board&gt;/lava/test-plan</code></td><td>The test definitions <code>flash-lava-test</code> runs</td></tr>
+  <tr><td><code>&lt;board&gt;/input/README.md</code></td><td>What the user supplies (a signed <code>tz.mbn</code>)</td></tr>
+  <tr><td><code>manifests/&lt;board&gt;.xml</code></td><td>The source pins: public branches or tags only</td></tr>
+  <tr><td><code>docs/&lt;board&gt;/index.html</code></td><td>The board page and a row in the board matrix</td></tr>
+</table>
+
+<div class="table-wrap">
+<table>
+  <tr><th>Variable</th><th>Meaning</th></tr>
+  <tr><td><code>PLATFORM</code>, <code>BOARD_NAME</code></td><td>Board directory and the name <code>make help</code> prints</td></tr>
+  <tr><td><code>OPTEE_OS_PLATFORM</code>, <code>TF_A_PLAT</code></td><td>OP-TEE and TF-A platforms</td></tr>
+  <tr><td><code>FIP_LOAD_ADDR</code></td><td>Where XBL loads the <code>uefi</code> image (the stock UEFI load address)</td></tr>
+  <tr><td><code>FIP_MBN_VERSION</code>, <code>FIP_MBN_TYPE</code></td><td>The qtestsign MBN version and image type XBL expects</td></tr>
+  <tr><td><code>UEFI_PART_SIZE</code></td><td>Size of the <code>uefi</code> partition</td></tr>
+  <tr><td><code>U_BOOT_CONFIGS</code>, <code>U_BOOT_DEVICE_TREE</code></td><td>U-Boot defconfig and fragments, device tree</td></tr>
+  <tr><td><code>LINUX_DT</code>, <code>LINUX_BOARD_CONFIGS</code>, <code>LINUX_CMDLINE_EXTRA</code></td><td>The DTB the UKI carries, kernel options the board needs built in, extra command line</td></tr>
+  <tr><td><code>QTI_SECURITY_PROFILE</code>, <code>QTI_SIGN_FLAGS</code></td><td>TZ security profile file name and extra sectools flags</td></tr>
+  <tr><td><code>DSP_FW_*</code>, <code>GPU_FW_FILES</code>, <code>DSP_BIN_*</code>, <code>DSP_PAIRS</code>, <code>DSP_DT_MODEL</code></td><td>DSP and GPU firmware from linux-firmware and the FastRPC runtime from dsp-binaries; the runtime must be the one of the DSP builds in the firmware, which the build checks</td></tr>
+  <tr><td><code>BOOTBINARIES_RELEASE</code>, <code>_URL</code>, <code>_SHA256</code>, <code>FIREHOSE_NAME</code></td><td>The public boot binaries release</td></tr>
+  <tr><td><code>FLASH_STORAGE</code>, <code>FLASH_SECTOR_SIZE</code></td><td><code>ufs</code> with 4096-byte sectors, the default. eMMC boards need the ESP sector size passed to <code>flash-lava-test</code> first.</td></tr>
+  <tr><td><code>FLASH_LAVA_BOOTCHAIN</code>, <code>FLASH_LAVA_IMAGES</code>, <code>FLASH_LAVA_LUNS</code></td><td><code>&lt;LUN&gt;:&lt;partition&gt;:&lt;first sector&gt;:&lt;sectors&gt;:&lt;image&gt;</code> entries of the board's partition layout (qcom-ptool)</td></tr>
+  <tr><td><code>LAVA_DEVICE_TYPE</code></td><td>The board's LAVA device type</td></tr>
+</table>
+</div>
+
+<footer class="site"><strong>Open Source Technical Team</strong></footer>
+</div>
+</body>
+</html>
