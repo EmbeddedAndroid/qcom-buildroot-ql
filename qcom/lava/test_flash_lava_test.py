@@ -91,6 +91,16 @@ class JobTest(Base):
         self.assertEqual(d, {"name": "t", "from": "git", "repository": "https://example.org/td.git",
                              "branch": "b", "path": "automated/t.yaml", "parameters": {"K": "v"}})
 
+    def test_bootaa64_fallback(self):
+        _, j = self.initramfs(self.plan("t t.yaml\n"))
+        steps = " ".join(j["actions"][0]["deploy"]["postprocess"]["docker"]["steps"])
+        self.assertIn("if [ -f ingredients/bootaa64.efi ]; then mcopy -i efi.bin "
+                      "ingredients/bootaa64.efi ::/EFI/BOOT/bootaa64.efi; "
+                      "mcopy -i efi.bin uki.efi ::/EFI/Linux/uki.efi; "
+                      "else mcopy -i efi.bin uki.efi ::/EFI/BOOT/bootaa64.efi; fi", steps)
+        self.assertNotIn("mcopy -i efi.bin uki.efi ::/EFI/Linux/uki.efi",
+                         j["actions"][0]["deploy"]["postprocess"]["docker"]["steps"])
+
     def test_yaml_quoting(self):
         text, j = self.initramfs(self.plan("t t.yaml A=yes B=010 C='a: b' D=\"x # y\" "
                                            "E=@x F=%x G=login:\n"))

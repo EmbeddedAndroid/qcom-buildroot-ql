@@ -33,6 +33,8 @@
 #   LAVA_TEST_UKI_IMAGE, LAVA_TEST_UKI_DTB, LAVA_TEST_UKI_STUB,
 #   LAVA_TEST_UKI_INITRAMFS, LAVA_TEST_UKI_BOOTAA64
 #                         the UKI ingredients the job rebuilds the UKI from
+#                         (no LAVA_TEST_UKI_BOOTAA64: the UKI is the
+#                         EFI/BOOT/bootaa64.efi fallback entry)
 #   LAVA_TEST_UKI_CMDLINE the kernel command line of that UKI
 #   LAVA_TEST_JOB_ARGS    more flash-lava-test.py options (timeouts, ...)
 ################################################################################
@@ -93,7 +95,7 @@ flash-lava-test-package: $(LAVA_TEST_FLASH_TARGET)
 		     "$(LAVA_TEST_UKI_DTB):$(notdir $(LAVA_TEST_UKI_DTB))" \
 		     "$(LAVA_TEST_UKI_INITRAMFS):rootfs.cpio.gz" \
 		     "$(LAVA_TEST_UKI_STUB):linuxaa64.efi.stub" \
-		     "$(LAVA_TEST_UKI_BOOTAA64):bootaa64.efi"; do \
+		     $(if $(LAVA_TEST_UKI_BOOTAA64),"$(LAVA_TEST_UKI_BOOTAA64):bootaa64.efi"); do \
 		src="$${pair%%:*}"; dst="$${pair##*:}"; \
 		[ -f "$$src" ] || { echo "ERROR: $$src not found"; exit 1; }; \
 		cp -f "$$src" "$(LAVA_TEST_INGREDIENTS_DIR)/$$dst"; \
