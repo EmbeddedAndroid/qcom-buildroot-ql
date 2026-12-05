@@ -29,3 +29,8 @@ pi3.cfg
 /yocto/
 /bitbake/
 __pycache__/
+# qcom/board.mk boards: outputs, inputs and fetched blobs
+/talos/input/*
+!/talos/input/README.md
+/talos/output/
+/talos/blobs/
