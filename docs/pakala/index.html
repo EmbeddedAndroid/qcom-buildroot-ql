@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakala: SM8750 MTP</title>
+<link rel="stylesheet" href="../qcom-docs.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="crumbs"><a href="../index.html">&larr; All boards</a> &middot; <a href="../board-makefile.html">qcom/board.mk</a></nav>
+
+<h1>Pakala: SM8750 MTP</h1>
+<p class="lede">The open boot stack on the Qualcomm SM8750 MTP: TF-A, OP-TEE, U-Boot and Linux at EL2, all built from source.</p>
+
+<h2>Quick start</h2>
+<pre><code>mkdir pakala &amp;&amp; cd pakala
+repo init -u https://github.com/qualcomm-linux/qcom-buildroot.git -m manifests/pakala.xml
+repo sync -j4 --no-clone-bundle
+cd build
+make -j$(nproc) toolchains
+make -j$(nproc)
+make tz-qti-sign SECTOOLS=&lt;sectools&gt; QTI_SIGN_DIR=&lt;dir with pakala_tz_security_profile.xml&gt; \
+     CASS_CAPABILITY=&lt;capability&gt; QTI_SIGN_SERVER_URL=&lt;url&gt; QTI_SIGN_SERVER_PORT=&lt;port&gt;</code></pre>
+<p>
+  Without access to the QTI remote signing service, put a QTI-signed
+  <code>tz.mbn</code> in <code>pakala/input/</code> instead of running
+  <code>tz-qti-sign</code>. The SM8750 takes MBN v7 images: an ECDSA P-384 QTI signature bound to the SoC hardware version for <code>tz.mbn</code>, a qtestsign v7 test signature for <code>fip.elf</code>.
+</p>
+
+<h3>Flash a board on your desk</h3>
+<p>With the board in EDL mode on USB (<a href="https://github.com/linux-msm/qdl">qdl</a>):</p>
+<pre><code>make flash-loader     # tz.mbn and fip.elf, both slots
+make flash-kernel     # efi.bin</code></pre>
+<p>
+  The firehose programmer comes from the SM8750 boot binaries 00045 release, which
+  <code>make fetch-bootbinaries</code> downloads from the Qualcomm software
+  center. XBL and the rest of the stock firmware stay in place.
+</p>
+
+<h3>Flash a board in the LAVA lab</h3>
+<pre><code>make -j$(nproc) TEST=y   # the rootfs with the test suite
+make tz-qti-sign ...     # as above
+make flash-lava-test     # flashes a <code>sm8750-mtp</code> board, runs pakala/lava/test-plan</code></pre>
+<p>
+  The job flashes the SM8750 boot binaries 00045 boot chain with this build's
+  <code>tz</code>, <code>uefi</code> and <code>efi</code> images and runs the
+  test definitions of <code>pakala/lava/test-plan</code>; see
+  <code>qcom/lava/README.md</code> for the LAVA token.
+</p>
+
+<h2>Boot chain</h2>
+<p>XBL loads TF-A BL2 from the <code>tz</code> partition into system IMEM and <code>fip.elf</code> from the <code>uefi</code> partition to DDR at 0xa7000000, the stock UEFI load address. BL31 runs natively, without QTISECLIB. Linux runs at EL2 with the SM8750 EL2 overlay, loads the QUPv3 firmware of the boot binaries into the serial engines the ADSP shares and starts the ADSP and CDSP through the OP-TEE PAS service.</p>
+<table>
+  <tr><th>Stage</th><th>Image</th><th>Partition</th></tr>
+  <tr><td>XBL and the stock firmware</td><td>SM8750 boot binaries 00045</td><td><code>xbl</code>, <code>aop</code>, ...</td></tr>
+  <tr><td>TF-A BL2 (<code>sm8750_mtp</code>)</td><td><code>tz.mbn</code></td><td><code>tz_a</code>, <code>tz_b</code></td></tr>
+  <tr><td>TF-A BL31, OP-TEE (<code>qcom-pakala</code>), U-Boot (<code>qcom/sm8750-mtp</code>)</td><td><code>fip.elf</code> at <code>0xa7000000</code></td><td><code>uefi_a</code>, <code>uefi_b</code></td></tr>
+  <tr><td>Linux (<code>sm8750-mtp-el2</code>) and the Buildroot initramfs</td><td><code>efi.bin</code> (UKI)</td><td><code>efi</code></td></tr>
+</table>
+
+<h2>Sources</h2>
+<p>The pins of <code>manifests/pakala.xml</code>:</p>
+<table>
+  <tr><th>Component</th><th>Repository, revision</th></tr>
+  <tr><td>Linux</td><td><a href="https://github.com/EmbeddedAndroid/linux/tree/qcom/integration-20261107">EmbeddedAndroid/linux</a> <code>0b3b9dd83f9e</code> (tag qcom/integration-20261107)</td></tr>
+  <tr><td>TF-A</td><td><a href="https://github.com/EmbeddedAndroid/arm-trusted-firmware/tree/qcom/integration-20261203">EmbeddedAndroid/arm-trusted-firmware</a> <code>5ef78c1532d7</code> (tag qcom/integration-20261203)</td></tr>
+  <tr><td>OP-TEE OS</td><td><a href="https://github.com/EmbeddedAndroid/optee_os/tree/qcom/integration-20261203">EmbeddedAndroid/optee_os</a> <code>769ba3bab8ff</code> (tag qcom/integration-20261203)</td></tr>
+  <tr><td>U-Boot</td><td><a href="https://github.com/EmbeddedAndroid/u-boot/tree/qcom/integration-20261031">EmbeddedAndroid/u-boot</a> <code>cae8e0b2535c</code> (tag qcom/integration-20261031)</td></tr>
+  <tr><td>OP-TEE client and xtest</td><td><a href="https://github.com/OP-TEE/optee_client">OP-TEE/optee_client, optee_test</a> (pinned in the board manifest)</td></tr>
+  <tr><td>Buildroot</td><td><a href="https://github.com/buildroot/buildroot/tree/2025.05">buildroot/buildroot</a> (tag 2025.05, manifests/common.xml)</td></tr>
+</table>
+<p>The TF-A and OP-TEE tags are the qcom/integration trees of the per-SoC qcom/&lt;soc&gt; branches on the EmbeddedAndroid forks, built on the upstream TF-A and OP-TEE trees and the Qualcomm series under review. The DSP and GPU firmware come from linux-firmware and the FastRPC runtime from linux-msm/dsp-binaries, at the revisions in <code>pakala.mk</code>.</p>
+
+<footer class="site"><strong>Open Source Technical Team</strong></footer>
+</div>
+</body>
+</html>
