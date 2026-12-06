@@ -16,4 +16,6 @@
   <project path="arm-trusted-firmware" remote="qcl"   name="trusted-firmware-a.git" revision="12d255322adb618d3a6fd50a45bebd489c09e005" upstream="qcom-next"/>
   <project path="u-boot"               remote="qcl"   name="u-boot.git"             revision="3902cb4183e03ce6349b7c465123735ba6df34d9" upstream="qcom-next"/>
   <project path="optee_os"             remote="optee" name="optee_os.git"           revision="9bcaec96ede2c8278137939d0dbad3dca887a502" upstream="master"/>
+  <extend-project                      name="OP-TEE/optee_client.git"                  revision="9f4414f62dfc5692fd39f760515ce2d344d07b6d" />
+  <extend-project                      name="OP-TEE/optee_test.git"                    revision="953c16912391d000e413468cb8a631d5d7ff627f" />
 </manifest>
