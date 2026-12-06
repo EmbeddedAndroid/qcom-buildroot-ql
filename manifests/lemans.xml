@@ -8,7 +8,7 @@
 
   <!-- Every project is pinned to a commit; upstream names the branch it
        was taken from. Move a pin only with the LAVA proof of the new set. -->
-  <project path="build" remote="qcl" name="qcom-buildroot.git" revision="48a990adf6f50860ac8dbb19ccc464ce3dc0d613" upstream="features/lemans/security/dtpm-drtm">
+  <project path="build" remote="qcl" name="qcom-buildroot.git" revision="d1d6371923938a90e5a2d1dc9914ea57800ff21e" upstream="features/lemans/security/dtpm-drtm">
     <linkfile src="lemans.mk" dest="build/Makefile" />
   </project>
 
