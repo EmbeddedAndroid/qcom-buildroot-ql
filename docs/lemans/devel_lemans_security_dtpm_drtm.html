@@ -71,12 +71,12 @@
   <div class="drtm">
 
   <h1>dTPM + DRTM with Xen</h1>
-  <p class="lede">The discrete TPM of <a href="devel_lemans_security_dtpm.html">features/lemans/security/dtpm</a>, plus the pieces of an Arm DRTM (DEN0113) dynamic launch: TF-A BL31 as the dynamic configuration environment (DCE), Xen as the dynamically launched measured environment (DLME), and OP-TEE as the S-EL1 SPMC that owns the TPM and reaches Xen's guests over FF-A only.</p>
+  <p class="lede">An OP-TEE-owned discrete TPM (ST33 on SPI), plus the pieces of an Arm DRTM (DEN0113) dynamic launch: TF-A BL31 as the dynamic configuration environment (DCE), Xen as the dynamically launched measured environment (DLME), and OP-TEE as the S-EL1 SPMC that owns the TPM and reaches Xen's guests over FF-A only.</p>
 
   <div class="rtd-note">
     <strong>Branch:</strong> <code>features/lemans/security/dtpm-drtm</code> of
     <a href="https://github.com/qualcomm-linux/qcom-buildroot/tree/features/lemans/security/dtpm-drtm">qcom-buildroot</a>,
-    the development branch, on top of <code>features/lemans/security/dtpm</code>. Its <code>manifests/lemans.xml</code> pins every
+    the development branch. Its <code>manifests/lemans.xml</code> pins every
     project to a tested commit (each from the <code>features/lemans/drtm</code> branch of Linux, TF-A, OP-TEE, Xen, U-Boot and the
     test definitions, and <code>build/</code> from this branch), and <code>lemans.mk</code> builds the FF-A firmware, BL31 with
     the DRTM service and the Xen DLME launched by default.
@@ -84,7 +84,7 @@
 
   <h2 id="building">Building it</h2>
   <p>The <a href="quick-start.html">Quick Start</a>, <strong>dTPM + DRTM</strong> tab. <code>XEN=y</code> and <code>DRTM=y</code> are the defaults here. <code>LOCALVERSION=-mybuild-001</code> on the <code>make</code> lines adds a fingerprint every stage prints at boot; <code>make flash-bootimage</code> then <code>make flash-uki</code> flash the board.</p>
-  <div class="callout key"><span class="ct">XEN=n DRTM=n</span>gives back the plain OP-TEE boot of the dTPM branch: <code>SPD=opteed</code>, OP-TEE on the SMC ABI, Linux from the UKI. This branch's U-Boot boots only through the DRTM launch, so such a build (and <code>XEN=y DRTM=n</code>) stops at the U-Boot prompt; boot it with <code>run do_boot</code>.</div>
+  <div class="callout key"><span class="ct">XEN=n DRTM=n</span>gives back the plain OP-TEE dTPM boot: <code>SPD=opteed</code>, OP-TEE on the SMC ABI, Linux from the UKI. This branch's U-Boot boots only through the DRTM launch, so such a build (and <code>XEN=y DRTM=n</code>) stops at the U-Boot prompt; boot it with <code>run do_boot</code>.</div>
 
   <h2 id="trees">Trees</h2>
   <div class="tbl-scroll">
@@ -887,7 +887,7 @@ A mismatch is how a tampered DLME is
   <table>
     <thead><tr><th>Piece</th><th>State</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td>dTPM in OP-TEE, locality 4 refused to the normal world</td><td><span class="tag g">done</span></td><td>As on the dTPM branch; the tpm2 tests pass from dom0 under Xen.</td></tr>
+      <tr><td>dTPM in OP-TEE, locality 4 refused to the normal world</td><td><span class="tag g">done</span></td><td>The tpm2 tests pass from dom0 under Xen.</td></tr>
       <tr><td>Xen + dom0 + xl guests + OP-TEE over FF-A</td><td><span class="tag g">done</span></td><td>On the board: dom0, four parallel xl guests, OP-TEE xtest and FF-A from dom0 and from a guest, tpm2 tests.</td></tr>
       <tr><td>DEN0113 service in BL31 (version, features, set/get error, launch)</td><td><span class="tag g">done</span></td><td>Exercised from U-Boot (test build, see <a href="#scenario">below</a>); unaligned parameters and a DLME in a secure carveout are refused.</td></tr>
       <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU. The interrupt-controller (GIC LPI/ITS) path is not covered (gap&nbsp;6).</td></tr>
