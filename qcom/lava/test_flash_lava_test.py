@@ -91,6 +91,14 @@ class JobTest(Base):
         self.assertEqual(d, {"name": "t", "from": "git", "repository": "https://example.org/td.git",
                              "branch": "b", "path": "automated/t.yaml", "parameters": {"K": "v"}})
 
+    def test_postprocess_image(self):
+        _, j = self.initramfs(self.plan("t t.yaml\n"))
+        self.assertEqual(j["actions"][0]["deploy"]["postprocess"]["docker"]["image"],
+                         flt.POSTPROCESS_IMAGE)
+        self.assertNotIn("@", flt.POSTPROCESS_IMAGE)
+        _, j = self.initramfs(self.plan("t t.yaml\n"), "--postprocess-image", "x/y:1")
+        self.assertEqual(j["actions"][0]["deploy"]["postprocess"]["docker"]["image"], "x/y:1")
+
     def test_bootaa64_fallback(self):
         _, j = self.initramfs(self.plan("t t.yaml\n"))
         steps = " ".join(j["actions"][0]["deploy"]["postprocess"]["docker"]["steps"])

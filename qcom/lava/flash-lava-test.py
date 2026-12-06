@@ -31,6 +31,12 @@ import re
 import shlex
 import sys
 
+# The Docker Official Ubuntu 24.04 image through its Amazon ECR Public mirror:
+# some lab workers cannot pull from Docker Hub. A dated tag, as LAVA does not
+# accept image digests.
+POSTPROCESS_IMAGE = "public.ecr.aws/docker/library/ubuntu:noble-20261110.1"
+
+
 def parse_plan(path):
     """Return the plan's test definitions as (name, path, {param: value})."""
     tests = []
@@ -114,7 +120,7 @@ def deploy_initramfs(a):
                 "flash": {"url": "<FLASH_URL>",
                           "headers": {"Authorization": "<FLASH_TOKEN>"}},
             },
-            "postprocess": {"docker": {"image": "ubuntu:24.04", "steps": steps}},
+            "postprocess": {"docker": {"image": a.postprocess_image, "steps": steps}},
         }},
         {"deploy": {
             "namespace": "target",
@@ -200,6 +206,8 @@ def main(argv=None):
     p.add_argument("--uki-cmdline", required=True, help="kernel command line")
     p.add_argument("--uki-dtb", required=True, help="DTB file name in the ingredients")
     p.add_argument("--efi-size", default="512M", help="efi.bin size")
+    p.add_argument("--postprocess-image", default=POSTPROCESS_IMAGE,
+                   help="container image of the UKI rebuild")
     p.add_argument("--firehose", default="prog_firehose_ddr.elf")
     p.add_argument("--rawprogram", required=True)
     p.add_argument("--patch", required=True)

@@ -55,6 +55,9 @@ initramfs, UKI stub and, where the board has one, `bootaa64.efi`;
 `flash-lava-test-package` packs them),
 and a `postprocess` container rebuilds the UKI with the overlay appended to
 the initramfs, writes `efi.bin` into a copy of the tarball and flashes that.
+The rebuild runs in the Docker Official Ubuntu 24.04 image pulled through
+Amazon ECR Public (`flash-lava-test.py --postprocess-image` to change it):
+the Hyderabad workers cannot pull from Docker Hub.
 Without a `bootaa64.efi` ingredient the rebuilt UKI is the
 `EFI/BOOT/bootaa64.efi` fallback entry, and the only copy on the ESP: a UKI
 with the test overlay is too big for two copies in 512 MB.
