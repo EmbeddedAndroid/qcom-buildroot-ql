@@ -96,7 +96,7 @@ CFG_TEE_CORE_LOG_LEVEL := 2
 #   DRTM=y  BL31 carries the Arm DRTM (DEN0113) service, the dynamic launch
 #           Xen is started through: the ESP carries dlme.img (Xen and dom0),
 #           which U-Boot's default boot command launches.
-# XEN=n DRTM=n builds the plain OP-TEE boot of features/lemans/security/dtpm.
+# XEN=n DRTM=n builds the plain OP-TEE dTPM boot.
 # This branch's U-Boot boots only through the launch: a build without
 # dlme.img (XEN=n or DRTM=n) stops at its prompt; boot it with
 # 'run do_boot'.

@@ -28,7 +28,7 @@
 #   optee-xtest xtest and tee-supplicant (optee_test_ext, optee_client_ext)
 #   tpm         tpm2-tools (tpm2_getcap, tpm2_selftest, tpm2_pcrread), to
 #               exercise a discrete TPM at /dev/tpm0 over the in-kernel
-#               resource manager (lemans features/lemans/security/dtpm)
+#               resource manager (lemans features/lemans/security/dtpm-drtm)
 #   alsa-dsp-restart
 #               aplay and amixer (alsa-utils)
 #   memtester   memtester
