@@ -1,0 +1,55 @@
+# LAVA flash job: loader + kernel (flash-lava)
+#
+# Companion to `make flash-lava`, which packages the combined loader + kernel
+# payload into talos/output/talos-flash.qcomflash.tar.gz (LUNs 0, 1, 2, 4; no
+# rootfs.img, see the flash-lava target in talos.mk). This job flashes that
+# tarball to a remote qcs615-ride board via LAVA instead of running qdl over
+# local USB, then boots it to the Buildroot shell: the rootfs is the
+# initramfs inside the UKI, so the board needs nothing else on its disk.
+#
+# path: is NOT set: `make flash-lava` builds a FLAT tarball (files at the
+# root), so qdl runs from the tarball root.
+#
+# Submit + monitor: see README.md in this directory. <ARTIFACT_URL> and
+# <ARTIFACT_TOKEN> are placeholders that talos/lava/submit.sh fills in after
+# uploading the tarball.
+
+device_type: qcs615-ride
+job_name: talos-flash-lava
+priority: medium
+# personal: the deploy URL carries the artifact token inline.
+visibility: personal
+timeouts:
+  job:
+    minutes: 40
+  connection:
+    minutes: 5
+actions:
+- deploy:
+    to: qdl
+    qcomflash:
+      url: <ARTIFACT_URL>
+      headers:
+        Authorization: <ARTIFACT_TOKEN>
+    timeout:
+      minutes: 25
+- boot:
+    method: qdl
+    firehose_program: prog_firehose_ddr.elf
+    # Loader (LUNs 1, 2, 4) + kernel (LUN 0, efi partition only): the same
+    # writes as flash-bootimage + flash-uki together. rawprogram4 has the
+    # dtb.bin entries stripped (the DTB is embedded in uki.efi).
+    rawprogram: rawprogram0-only-kernel.xml rawprogram1.xml rawprogram2.xml rawprogram4.xml
+    patch: patch0.xml patch1.xml patch2.xml patch4.xml
+    storage: ufs
+    timeout:
+      minutes: 15
+- boot:
+    method: minimal
+    auto_login:
+      login_prompt: 'buildroot login:'
+      username: root
+    prompts:
+    - '\n# '
+    timeout:
+      minutes: 15

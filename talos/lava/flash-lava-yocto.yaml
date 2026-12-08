@@ -1,0 +1,51 @@
+# LAVA flash job: the complete Yocto release (flash-lava-yocto)
+#
+# Companion to `make flash-lava-yocto`, which packages the unmodified
+# qcs615-ride Yocto release (all LUNs, rootfs.img included) into
+# talos/output/talos-yocto.qcomflash.tar.gz: the LAVA counterpart of
+# flash-yocto. <ARTIFACT_URL> and <ARTIFACT_TOKEN> are filled in by
+# talos/lava/submit.sh.
+
+device_type: qcs615-ride
+job_name: talos-flash-lava-yocto
+priority: medium
+visibility: personal
+timeouts:
+  job:
+    minutes: 45
+  connection:
+    minutes: 5
+actions:
+- deploy:
+    to: qdl
+    # Flat layout: the `make flash-lava-yocto` output (files at the tarball
+    # root). For Yocto's own nested *.qcomflash.tar.gz, use
+    # `rootfs_image: core-image-base-qcs615-ride/rootfs.img` and set `path:`.
+    rootfs_image: rootfs.img
+    qcomflash:
+      url: <ARTIFACT_URL>
+      headers:
+        Authorization: <ARTIFACT_TOKEN>
+    timeout:
+      minutes: 30
+- boot:
+    method: qdl
+    firehose_program: prog_firehose_ddr.elf
+    # Full release: every LUN the QCS615 Ride uses (0 to 5) and every patch.
+    rawprogram: rawprogram0.xml rawprogram1.xml rawprogram2.xml rawprogram3.xml rawprogram4.xml rawprogram5.xml
+    patch: patch0.xml patch1.xml patch2.xml patch3.xml patch4.xml patch5.xml
+    storage: ufs
+    timeout:
+      minutes: 15
+- boot:
+    method: minimal
+    auto_login:
+      login_prompt: 'login:'
+      username: root
+      password_prompt: 'Password'
+      password: oelinux123
+    prompts:
+    - 'root@qcs615-ride'
+    - 'root@(.*):[/~]#'
+    timeout:
+      minutes: 15

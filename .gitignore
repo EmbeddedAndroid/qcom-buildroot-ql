@@ -29,11 +29,15 @@ pi3.cfg
 /yocto/
 /bitbake/
 __pycache__/
-# qcom/board.mk boards: outputs, inputs and fetched blobs
+# Talos: fetched blobs and staged firmware, outputs, inputs
+/talos/blobs/
+/talos/overlay/lib/
+/talos/overlay/usr/
 /talos/input/*
 !/talos/input/README.md
-/talos/output/
-/talos/blobs/
+/talos/output/*
+!/talos/output/README.md
+# qcom/board.mk boards: outputs, inputs and fetched blobs
 /pakala/input/*
 !/pakala/input/README.md
 /pakala/output/
