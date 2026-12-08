@@ -37,8 +37,11 @@ __pycache__/
 !/talos/input/README.md
 /talos/output/*
 !/talos/output/README.md
-# qcom/board.mk boards: outputs, inputs and fetched blobs
+# Pakala: fetched blobs and staged firmware, outputs, inputs
+/pakala/blobs/
+/pakala/overlay/lib/
+/pakala/overlay/usr/
 /pakala/input/*
 !/pakala/input/README.md
-/pakala/output/
-/pakala/blobs/
+/pakala/output/*
+!/pakala/output/README.md
