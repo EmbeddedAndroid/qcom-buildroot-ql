@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakala: Build, Flash &amp; Boot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #ffffff;
+    --slide-bg: #f6f8fa;
+    --border:   #e1e4e5;
+    --text:     #404040;
+    --muted:    #6a737d;
+    --accent:   #2980b9;
+    --green:    #22863a;
+    --yellow:   #b08800;
+    --red:      #cb2431;
+    --purple:   #6f42c1;
+    --code-bg:  #f6f8fa;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.006em;
+  }
+
+  /* ── layout ── */
+  #deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  section {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity .35s ease, transform .35s ease;
+    pointer-events: none;
+  }
+  section.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  section.prev {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* ── chrome ── */
+  #progress {
+    position: fixed;
+    top: 0; left: 0;
+    width: 16px;
+    height: 0;
+    background: var(--accent);
+    transition: height .35s ease;
+    z-index: 99;
+  }
+  #counter {
+    position: fixed;
+    bottom: 16px; right: 24px;
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 99;
+    font-variant-numeric: tabular-nums;
+  }
+  #progress-pct {
+    position: fixed;
+    top: 10px; left: 24px;
+    font-size: 12px; font-weight: 700;
+    color: var(--accent);
+    z-index: 99;
+    font-variant-numeric: tabular-nums;
+  }
+  body.rtd:not(.presenting) #progress-pct { display: none; }
+  #nav {
+    position: fixed;
+    bottom: 12px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 10px;
+    z-index: 99;
+  }
+  #nav button {
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background .2s, color .2s;
+  }
+  #nav button:hover { background: #e1e4e5; color: var(--text); }
+  #nav button:disabled { opacity: .3; cursor: default; }
+
+  /* ── type helpers ── */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--text);
+  }
+  h2 {
+    font-size: clamp(20px, 2.8vw, 36px);
+    font-weight: 700;
+    margin-bottom: 28px;
+    color: var(--text);
+    align-self: flex-start;
+  }
+  h2 .accent { color: var(--accent); }
+  .subtitle {
+    font-size: clamp(14px, 1.8vw, 20px);
+    color: var(--muted);
+    text-align: center;
+    margin-top: 16px;
+    line-height: 1.6;
+    max-width: 680px;
+  }
+
+  /* ── card grid ── */
+  .card-grid {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    max-width: 1000px;
+  }
+  .card-grid.cols2 { grid-template-columns: 1fr 1fr; }
+  .card-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .card {
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+  .card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .card p, .card li {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .card ul { padding-left: 16px; }
+  .card li + li { margin-top: 4px; }
+  .card li span { color: var(--text); }
+
+  /* ── source sub-box ── */
+  .src-box {
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 7px 10px;
+  }
+  .src-box .src-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .src-box .src-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .src-box .src-val + .src-val { margin-top: 4px; }
+  .src-box .src-meta { color: var(--muted); }
+
+  /* ── source bubble (flanks a card) ── */
+  .blob-row {
+    display: grid;
+    grid-template-columns: 260px 1fr 1fr 260px;
+    gap: 12px;
+    width: 100%;
+    max-width: 1170px;
+    align-items: stretch;
+  }
+  .blob-row + .blob-row { margin-top: 12px; }
+  .src-bubble {
+    align-self: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+  }
+  .src-bubble .src-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .src-bubble .src-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .src-bubble .src-val + .src-val { margin-top: 4px; }
+  .src-bubble .src-meta { color: var(--muted); }
+
+  /* ── step list ── */
+  .steps { list-style: none; padding: 0; width: 100%; max-width: 820px; }
+  .steps li {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .steps li:last-child { border-bottom: none; }
+  .step-num {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-body { flex: 1; }
+  .step-body strong { display: block; font-size: 15px; color: var(--text); margin-bottom: 3px; }
+  .step-body span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ── chain diagram ── */
+  .chain {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 10px 0;
+  }
+  .chain-box {
+    flex-shrink: 0;
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: center;
+    min-width: 96px;
+  }
+  .chain-box .cb-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .chain-box .cb-sub {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .chain-box.hl { border-color: var(--accent); background: #e7f2fa; }
+  .chain-box.grn { border-color: var(--green); background: #e6f4ea; }
+  .chain-box.grn .cb-label { color: var(--green); }
+  .chain-box.yel { border-color: var(--yellow); background: #fbf3e0; }
+  .chain-box.yel .cb-label { color: var(--yellow); }
+  .chain-box.pur { border-color: var(--purple); background: #f0eafb; }
+  .chain-box.pur .cb-label { color: var(--purple); }
+  .arrow {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--muted);
+    padding: 0 6px;
+  }
+
+  /* ── code block ── */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text);
+    overflow-x: auto;
+    width: 100%;
+    max-width: 900px;
+  }
+  pre .kw  { color: var(--red); }
+  pre .str { color: var(--green); }
+  pre .cmt { color: var(--muted); font-style: italic; }
+  pre .val { color: var(--accent); }
+  pre .fn  { color: var(--purple); }
+  pre .grn { color: var(--green); }
+  code { font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 0.92em; }
+
+  /* ── badge ── */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-right: 4px;
+  }
+  .badge.blue   { background: #e7f2fa; color: var(--accent); }
+  .badge.green  { background: #e6f4ea; color: var(--green); }
+  .badge.yellow { background: #fbf3e0; color: var(--yellow); }
+  .badge.red    { background: #fbecec; color: var(--red); }
+  .badge.purple { background: #f0eafb; color: var(--purple); }
+
+  /* ── two-col ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 1000px;
+  }
+  .col-head {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 12px;
+  }
+
+  /* ── pill list ── */
+  .pill-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .pill {
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* ── full-width chain vertical ── */
+  .vchain { width: 100%; max-width: 700px; }
+  .vchain-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    position: relative;
+  }
+  .vchain-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 28px;
+    flex-shrink: 0;
+  }
+  .vchain-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    z-index: 1;
+    margin-top: 4px;
+  }
+  .vchain-dot.grn { background: var(--green); }
+  .vchain-dot.yel { background: var(--yellow); }
+  .vchain-dot.pur { background: var(--purple); }
+  .vchain-line {
+    flex: 1;
+    width: 2px;
+    background: var(--border);
+    margin: 2px auto 0;
+  }
+  .vchain-row:last-child .vchain-line { display: none; }
+  .vchain-content {
+    flex: 1;
+    padding-bottom: 16px;
+  }
+  .vchain-content strong { font-size: 14px; color: var(--text); }
+  .vchain-content small  { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+  /* ── slide-specific ── */
+  #s-title { background: radial-gradient(ellipse at 50% 60%, #e7f2fa 0%, var(--bg) 70%); }
+  #s-title h1 { font-size: clamp(32px, 5vw, 64px); }
+
+  .tagline {
+    margin-top: 28px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ── table ── */
+  table {
+    width: 100%;
+    max-width: 900px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    padding: 0 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  td.muted { color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  /* Scroll-mode override: the original deck CSS keeps non-active sections at
+     opacity:0/translateX (built for a fullscreen one-slide-at-a-time #deck
+     fixed to 100vw/100vh with overflow hidden). In document flow we need
+     every section visible and #deck to grow with its content. */
+  body.rtd:not(.presenting) #deck { width: auto; height: auto; overflow: visible; }
+  body.rtd:not(.presenting) #deck section { opacity: 1; transform: none; pointer-events: all; }
+  /* Vertical rhythm between the flow blocks inside each section */
+  body.rtd:not(.presenting) #deck section > * + * { margin-top: 1.5rem; }
+</style>
+<link rel="stylesheet" href="_rtd.css">
+</head>
+<body class="rtd" data-page="deck" data-deck>
+<main class="rtd-doc">
+<div id="deck">
+<section id="s-title" class="active" data-sec data-sec-title="Overview">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">
+    <img src="assets/qualcomm-mark.svg" alt="Qualcomm" style="width:40px;height:40px;display:block">
+    <span style="font-size:22px;font-weight:600;color:var(--text);letter-spacing:-.01em">Qualcomm</span>
+  </div>
+  <div class="eyebrow">Qualcomm SM8750 &middot; SM8750 MTP</div>
+  <h1>Pakala</h1>
+  <h1 style="color:var(--accent)">Build &middot; Flash &middot; Boot</h1>
+  <p class="subtitle">
+    How the firmware stack is assembled from source,<br>
+    programmed onto the board, and brought to life.
+  </p>
+  <div class="tagline">
+    <span class="badge blue">TF-A</span>
+    <span class="badge purple">OP-TEE</span>
+    <span class="badge green">U-Boot</span>
+    <span class="badge yellow">Linux + UKI</span>
+    <span class="badge blue">Buildroot</span>
+    <span class="badge red">QDL Flash</span>
+  </div>
+</section>
+
+<section id="s-agenda" data-sec data-sec-title="Agenda">
+  <h2>Agenda</h2>
+  <div class="card-grid cols3" style="max-width:1020px;gap:10px">
+    <div class="card" onclick="goTo('s-platform')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Platform Overview</h3>
+    </div>
+    <div class="card" onclick="goTo('s-bsa')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Build System</h3>
+    </div>
+    <div class="card" onclick="goTo('s-targets')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Make Targets</h3>
+    </div>
+    <div class="card" onclick="goTo('s-blobs')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Platform Blobs</h3>
+    </div>
+    <div class="card" onclick="goTo('s-flash')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Flashing</h3>
+    </div>
+    <div class="card" onclick="goTo('s-lava')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Flashing via LAVA</h3>
+    </div>
+    <div class="card" onclick="goTo('s-boot')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Boot Chain</h3>
+    </div>
+    <div class="card" onclick="goTo('s-components')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Components</h3>
+    </div>
+    <div class="card" onclick="goTo('s-sources')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Sources</h3>
+    </div>
+    <div class="card" onclick="goTo('s-summary')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Summary</h3>
+    </div>
+  </div>
+</section>
+
+<section id="s-platform" data-sec data-sec-title="Platform Overview">
+  <h2>Platform Overview</h2>
+  <div class="card-grid cols3" style="max-width:900px">
+    <div class="card">
+      <h3>SoC</h3>
+      <ul>
+        <li><span>Qualcomm SM8750 (Snapdragon 8 Elite)</span></li>
+        <li><span>Qualcomm Oryon: 2 prime + 6 performance cores (8 CPUs)</span></li>
+        <li><span>Adreno 830 (with its GMU)</span></li>
+        <li><span>Hexagon ADSP and CDSP (NPU)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Board</h3>
+      <ul>
+        <li><span>Qualcomm SM8750 MTP</span></li>
+        <li><span>UFS storage, 4096-byte sectors</span></li>
+        <li><span>Serial: ttyMSM0, 115200</span></li>
+        <li><span>USB EDL / QDL flash (xbl_s_devprg_ns.melf)</span></li>
+        <li><span>LAVA device type <code>sm8750-mtp</code></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Software Stack</h3>
+      <ul>
+        <li><span>TF-A sm8750_mtp (BL2 + FIP)</span></li>
+        <li><span>OP-TEE OS qcom-pakala (BL32)</span></li>
+        <li><span>U-Boot (BL33 / UEFI)</span></li>
+        <li><span>Linux/KVM (EL2) + Buildroot initramfs</span></li>
+        <li><span>Packaged as a Unified Kernel Image</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="max-width:900px; margin-top:16px">
+    <h3>What's in the FIP</h3>
+    <p style="font-size:12px; color:var(--muted); margin:2px 0 10px">
+      TF-A packs three payloads into <code>fip.bin</code>, then the build wraps it as an
+      ELF (<code style="color:var(--accent)">uefi.elf</code>) loaded at <code>0xa7000000</code>
+      with a qtestsign test signature (MBN v7, image type uefi, qtestsign at a pinned revision):
+    </p>
+    <ul style="font-size:12.5px">
+      <li><span>BL31</span>: TF-A EL3 runtime / secure monitor (opteed SPD)</li>
+      <li><span>BL32</span>: OP-TEE OS <code>tee-raw.bin</code> (Secure EL1)</li>
+      <li><span>BL33</span>: U-Boot <code>u-boot.bin</code> (non-secure bootloader, starts the UKI)</li>
+    </ul>
+    <div class="src-box" style="border-left-color:var(--yellow)">
+      <span class="src-label" style="color:var(--yellow)">Not in the FIP</span>
+      <div class="src-val src-meta">BL2 = <code style="font-size:10px">tz.mbn</code>: built by TF-A, QTI-signed by <code>sign-bl2</code>, loaded by XBL into system IMEM (0x14693000, the stock TZ entry)</div>
+    </div>
+  </div>
+</section>
+
+<section id="s-bsa" data-sec data-sec-title="Build System">
+  <h2>Build System Architecture</h2>
+  <div class="card-grid cols2" style="max-width:900px; margin-bottom:20px">
+    <div class="card">
+      <h3>Entry Point</h3>
+      <ul>
+        <li><span><code style="color:var(--accent)">pakala.mk</code>: top-level GNU Make, linked to <code>build/Makefile</code> by the manifest</span></li>
+        <li><span>Calls into <code style="color:var(--accent)">common.mk</code> for shared targets (OP-TEE, Buildroot)</span></li>
+        <li><span>Toolchains from <code>toolchain.mk</code> (<code>make toolchains</code>)</span></li>
+        <li><span>All components are AArch64-only</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Key Directories</h3>
+      <ul>
+        <li><span><code style="color:var(--green)">pakala/input/</code>: a QTI-signed tz.mbn, hand-placed flash files</span></li>
+        <li><span><code style="color:var(--green)">pakala/output/</code>: generated artifacts</span></li>
+        <li><span><code style="color:var(--green)">pakala/blobs/</code>: fetched boot binaries, partition tables, firmware</span></li>
+        <li><span><code style="color:var(--purple)">pakala/overlay/</code>: init scripts + staged firmware and DSP runtime</span></li>
+        <li><span><code style="color:var(--yellow)">pakala/lava/</code>: LAVA jobs, submit.sh and the test plan</span></li>
+        <li><span><code style="color:var(--yellow)">pakala/ukify/</code>: EFI stub for the UKI</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="chain" style="margin-bottom:4px">
+    <div class="chain-box pur"><div class="cb-label">OP-TEE OS</div><div class="cb-sub">tee-raw.bin</div></div>
+    <div class="arrow">+</div>
+    <div class="chain-box grn"><div class="cb-label">U-Boot</div><div class="cb-sub">u-boot.bin</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box hl" style="min-width:150px"><div class="cb-label">make tfa</div><div class="cb-sub">BL2 &rarr; sign tz.mbn<br>FIP &rarr; uefi.elf</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box"><div class="cb-label" style="color:var(--red)">make flash-bootimage</div><div class="cb-sub">QDL / Firehose</div></div>
+  </div>
+  <div class="chain">
+    <div class="chain-box yel"><div class="cb-label">Linux</div><div class="cb-sub">vmlinuz.efi &middot; sm8750-mtp-el2.dtb</div></div>
+    <div class="arrow">+</div>
+    <div class="chain-box grn"><div class="cb-label">Buildroot</div><div class="cb-sub">rootfs.cpio.gz</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box hl"><div class="cb-label">make uki</div><div class="cb-sub">uki.efi &rarr; efi.bin</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box"><div class="cb-label" style="color:var(--red)">make flash-uki</div><div class="cb-sub">QDL / Firehose</div></div>
+  </div>
+</section>
+
+<section id="s-targets" data-sec data-sec-title="Make Targets">
+  <h2>Make Targets</h2>
+  <table style="max-width:820px">
+    <thead><tr><th style="width:26%">Target</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>all</code></td><td class="muted">optee-os, u-boot, tfa, linux, buildroot, uki</td></tr>
+      <tr><td><code>bootimage</code></td><td class="muted">uefi.elf (FIP) and, with <code>CASS_CAPABILITY</code> set, tz.mbn</td></tr>
+      <tr><td><code>tfa</code></td><td class="muted">TF-A BL2 + FIP, uefi.elf; runs <code>sign-bl2</code> when it can</td></tr>
+      <tr><td><code>sign-bl2</code></td><td class="muted">QTI remote signing of BL2 into tz.mbn (sectools from the Qualcomm signing package)</td></tr>
+      <tr><td><code>optee-os</code>, <code>u-boot</code>, <code>linux</code>, <code>linux-defconfig</code>, <code>buildroot</code></td><td class="muted">the components</td></tr>
+      <tr><td><code>uki</code></td><td class="muted">efi.bin: UKI with kernel, DTB, initramfs and command line</td></tr>
+      <tr><td><code>verify-blobs</code></td><td class="muted">check the staged DSP/GPU firmware and FastRPC runtime against <code>pakala/dsp-firmware.sha256</code></td></tr>
+      <tr><td><code>fetch-blobs</code></td><td class="muted">SM8750 boot binaries 00045 + qcom-ptool partition tables into pakala/blobs/</td></tr>
+      <tr><td><code>flash-bootimage</code></td><td class="muted">qdl LUNs 1, 2, 4: stock boot firmware + tz.mbn + uefi.elf</td></tr>
+      <tr><td><code>flash-uki</code></td><td class="muted">qdl the efi partition (efi.bin) only</td></tr>
+      <tr><td><code>yocto</code> / <code>flash-yocto</code></td><td class="muted">build / flash the reference meta-qcom <code>sm8750-mtp</code> release</td></tr>
+      <tr><td><code>flash-lava</code></td><td class="muted">flash-bootimage + flash-uki on a LAVA lab board</td></tr>
+      <tr><td><code>flash-lava-yocto</code></td><td class="muted">flash-yocto on a LAVA lab board</td></tr>
+      <tr><td><code>flash-lava-test</code></td><td class="muted">flash-lava + the test plan (pakala/lava/test-plan)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s-blobs" data-sec data-sec-title="Platform Blobs">
+  <h2>Proprietary Platform Blobs</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>Boot binaries</h3>
+      <ul>
+        <li><span>SM8750 boot binaries 00045, public test-device package of the Qualcomm Software Center, SHA-256 pinned</span></li>
+        <li><span>The firehose programmer <code>xbl_s_devprg_ns.melf</code> and the stock boot chain: XBL (slot a on LUN 1, slot b on LUN 2) and LUN 4 (aop, aop_config, cpucp, cpucp_dtb, devcfg, hyp, imagefv, multiimgqti, multiimgoem, pdp, pdp_cdb, qupfw, shrm, soccp_dcd, soccp_debug, tz, uefi, uefi_dtb, uefisecapp, xbl_ramdump (A and B) and toolsfv)</span></li>
+        <li><span>The tz and uefi partitions take this build's tz.mbn and uefi.elf</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Partition tables</h3>
+      <ul>
+        <li><span>qcom-ptool <code>platforms/sm8750-mtp/ufs</code> at a pinned revision: gpt_main/backup, rawprogram and patch XMLs</span></li>
+        <li><span>The dtb partitions are dropped from rawprogram4.xml: the DTB is in the UKI</span></li>
+        <li><span>flash-bootimage writes the LUN 1, 2 and 4 tables and zeroes apdp; flash-uki only patches the LUN 0 table in place</span></li>
+        <li><span>LUN 3 (CDT) is not written: the board keeps its CDT</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>DSP and GPU firmware</h3>
+      <ul>
+        <li><span>linux-firmware at a pinned commit: <code>qcom/sm8750</code> ADSP/CDSP images (LPAIDSP.HT.1.2.c2-00021-PAKALA-1 and CDSP.HT.3.1-00889-PAKALA-1) and the GPU firmware (gen80000_sqe.fw, gen80000_aqe.fw, gen80000_gmu.bin)</span></li>
+        <li><span>Staged into the rootfs by <code>linux-firmware</code></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>FastRPC runtime</h3>
+      <ul>
+        <li><span>linux-msm/dsp-binaries at a pinned tag: fastrpc_shell and skels of the same DSP builds, staged by <code>dsp-runtime</code></span></li>
+        <li><span><code>verify-blobs</code> checks the image/runtime pairs and every file's SHA-256</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-flash" data-sec data-sec-title="Flashing">
+  <h2>Flashing</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>make flash-bootimage</h3>
+      <ul>
+        <li><span>qdl xbl_s_devprg_ns.melf rawprogram4.xml rawprogram1.xml rawprogram2.xml patch1.xml patch2.xml patch4.xml</span></li>
+        <li><span>Writes both slots of tz and uefi with this build, the rest of LUNs 1, 2, 4 with the SM8750 boot binaries 00045</span></li>
+        <li><span>tz.mbn from pakala/output/ (sign-bl2) or pakala/input/</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>make flash-uki</h3>
+      <ul>
+        <li><span>qdl xbl_s_devprg_ns.melf rawprogram0-only-kernel.xml patch0.xml</span></li>
+        <li><span>Writes the efi partition only: kernel and rootfs iteration without touching the boot chain</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="src-box" style="max-width:900px">
+    <span class="src-label">Lookup order</span>
+    <div class="src-val">pakala/input/ &rarr; Yocto deploy dir &rarr; pakala/blobs/ (make fetch-blobs)</div>
+  </div>
+  <p style="margin-top:12px; font-size:13px; color:var(--muted); max-width:760px">
+    Put the board in EDL (USB 9008) first. <code>make flash-yocto</code> writes the
+    complete meta-qcom release instead and overwrites what flash-bootimage and
+    flash-uki installed.
+  </p>
+</section>
+
+<section id="s-lava" data-sec data-sec-title="Flashing via LAVA">
+  <h2>Flashing via LAVA</h2>
+  <div class="card-grid cols3" style="max-width:960px">
+    <div class="card">
+      <h3>make flash-lava</h3>
+      <ul>
+        <li><span>Flat tarball pakala/output/pakala-flash.qcomflash.tar.gz: what flash-bootimage + flash-uki write</span></li>
+        <li><span>pakala/lava/submit.sh uploads it and flashes a <code>sm8750-mtp</code> board with pakala/lava/flash-lava.yaml</span></li>
+        <li><span>The rootfs is in the UKI: the job boots to the Buildroot shell</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>make flash-lava-yocto</h3>
+      <ul>
+        <li><span>The complete Yocto release (rootfs.img included) as-is</span></li>
+        <li><span>The LAVA counterpart of flash-yocto</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>make flash-lava-test</h3>
+      <ul>
+        <li><span>The job rebuilds the UKI on the worker with the LAVA test overlay in the initramfs</span></li>
+        <li><span>Runs pakala/lava/test-plan: boot-handoff, remoteproc-smoke, fastrpc, optee-xtest</span></li>
+        <li><span>See qcom/lava/README.md</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-boot" data-sec data-sec-title="Boot Chain">
+  <h2>Boot Chain</h2>
+  <table style="max-width:900px">
+    <thead><tr><th>Stage</th><th>Image</th><th>Partition</th><th>Where it runs</th></tr></thead>
+    <tbody>
+      <tr><td>PBL, XBL and the stock firmware</td><td>SM8750 boot binaries 00045</td><td>xbl, xbl_config, aop, ...</td><td>EL3 (XBL)</td></tr>
+      <tr><td>TF-A BL2 (sm8750_mtp)</td><td><code>tz.mbn</code></td><td>tz_a, tz_b</td><td>EL3, system IMEM (0x14693000, the stock TZ entry)</td></tr>
+      <tr><td>TF-A BL31, OP-TEE (qcom-pakala), U-Boot (qcom/sm8750-mtp)</td><td><code>uefi.elf</code> at 0xa7000000</td><td>uefi_a, uefi_b</td><td>EL3, S-EL1, EL2</td></tr>
+      <tr><td>Linux (sm8750-mtp-el2) + Buildroot initramfs</td><td><code>efi.bin</code> (UKI)</td><td>efi</td><td>EL2 (KVM), EL0</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px; font-size:13px; color:var(--muted); max-width:760px">
+    BL31 runs natively, without QTISECLIB. BL31 hands U-Boot no device tree, so U-Boot
+    runs with the one it carries; U-Boot's bootefi bootmgr starts the UKI from
+    EFI/BOOT/bootaa64.efi on the ESP. Linux runs at EL2 with the EL2 device tree and
+    starts the ADSP and CDSP through the OP-TEE PAS service. linux-firmware has no QUPv3 firmware for the SM8750: with TF-A in place of the Qualcomm TZ, Linux loads <code>qupv3fw.elf</code> from the boot binaries into the serial engines the ADSP shares.
+  </p>
+</section>
+
+<section id="s-components" data-sec data-sec-title="Components">
+  <h2>Components</h2>
+  <div class="card-grid cols2" style="max-width:960px">
+    <div class="card">
+      <h3>TF-A</h3>
+      <ul>
+        <li><span><code>TF_A_FLAGS ?= PLAT=sm8750_mtp SPD=opteed</code>; BL32 = tee-raw.bin, BL33 = u-boot.bin</span></li>
+        <li><span>tz.mbn: <code>sectools secure-image --image-id TZ --qti --signing-mode QTI-REMOTE --platform-binding SOC-HW-VER</code>, then validated</span></li>
+        <li><span>uefi.elf: MBN v7, image type uefi, qtestsign at a pinned revision, must fit the 5 MiB uefi partition</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>OP-TEE OS</h3>
+      <ul>
+        <li><span>PLATFORM=qcom-pakala, built through common.mk</span></li>
+        <li><span>The qcom_pas TA is an early TA: Linux binds the PAS remoteprocs to it</span></li>
+        <li><span>Log level 2, so OP-TEE prints its version at boot</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>U-Boot</h3>
+      <ul>
+        <li><span>qcom_defconfig + tfa-optee.config</span></li>
+        <li><span>DEVICE_TREE=qcom/sm8750-mtp</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Linux</h3>
+      <ul>
+        <li><span>defconfig + TEE/OP-TEE, EFI_ZBOOT, KVM, MODULES=n; PAS over OP-TEE, GLINK, QRTR, FastRPC, DMA-BUF heaps, DRM_MSM, SM_GPUCC_8750 built in</span></li>
+        <li><span>ARM_SMCCC_SOC_ID off: the Qualcomm socinfo device must own soc0</span></li>
+        <li><span>DTB sm8750-mtp-el2.dtb</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>UKI</h3>
+      <ul>
+        <li><span>ukify: vmlinuz.efi + sm8750-mtp-el2.dtb + rootfs.cpio.gz + <code>root=/dev/ram0 rw console=ttyMSM0,115200 earlycon</code></span></li>
+        <li><span>efi.bin: 512 MiB FAT32, 4096-byte sectors, UKI as EFI/Linux/uki.efi and EFI/BOOT/bootaa64.efi</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Buildroot</h3>
+      <ul>
+        <li><span>Initramfs with optee_client and xtest, qrtr-ns, tqftpserv and the FastRPC daemons (started by pakala/overlay)</span></li>
+        <li><span><code>TEST=y</code> adds the packages of the test plan (qcom/test.mk)</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-sources" data-sec data-sec-title="Sources">
+  <h2>Sources</h2>
+  <table style="max-width:900px">
+    <thead><tr><th>Component</th><th>Repository, revision (manifests/pakala.xml)</th></tr></thead>
+    <tbody>
+      <tr><td>Linux</td><td><code>EmbeddedAndroid/linux</code> <code>0b3b9dd83f9e</code> (tag qcom/integration-20261107)</td></tr>
+      <tr><td>TF-A</td><td><code>EmbeddedAndroid/arm-trusted-firmware</code> <code>5ef78c1532d7</code> (tag qcom/integration-20261203)</td></tr>
+      <tr><td>OP-TEE OS</td><td><code>EmbeddedAndroid/optee_os</code> <code>769ba3bab8ff</code> (tag qcom/integration-20261203)</td></tr>
+      <tr><td>U-Boot</td><td><code>EmbeddedAndroid/u-boot</code> <code>cae8e0b2535c</code> (tag qcom/integration-20261031)</td></tr>
+      <tr><td>OP-TEE client, xtest</td><td>OP-TEE/optee_client, optee_test (pinned in the board manifest)</td></tr>
+      <tr><td>Buildroot</td><td><code>buildroot/buildroot</code> (tag 2025.05, manifests/common.xml)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px; font-size:13px; color:var(--muted); max-width:760px">
+    The TF-A and OP-TEE tags are the qcom/integration trees of the per-SoC qcom/&lt;soc&gt;
+    branches on the EmbeddedAndroid forks, built on the upstream trees and the Qualcomm
+    series under review. The firmware revisions are pinned in pakala.mk.
+  </p>
+</section>
+
+<section id="s-summary" data-sec data-sec-title="Summary">
+  <h2>Summary</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>Build</h3>
+      <ul>
+        <li><span><code>make toolchains &amp;&amp; make fetch-blobs &amp;&amp; make</code></span></li>
+        <li><span><code>make sign-bl2</code> (or a signed tz.mbn in pakala/input/)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Flash</h3>
+      <ul>
+        <li><span>Desk: <code>make flash-bootimage</code>, then <code>make flash-uki</code></span></li>
+        <li><span>Lab: <code>make flash-lava</code> or <code>make flash-lava-test</code></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div><!-- #deck -->
+
+<div id="progress"></div>
+<div id="progress-pct"></div>
+<div id="counter"></div>
+<div id="nav">
+  <button id="btn-prev">← Prev</button>
+  <button id="btn-next">Next →</button>
+</div>
+
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll('section'));
+  let cur = 0;
+
+  function goTo(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (!document.body.classList.contains('presenting')) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const idx = slides.indexOf(target);
+    if (idx >= 0) go(idx);
+  }
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('prev');
+    setTimeout(() => slides[cur < n ? cur : n].classList.remove('prev'), 380);
+    cur = n;
+    window.__deckCur = cur;
+    slides[cur].classList.add('active');
+    var pct = (cur / (slides.length - 1)) * 100;
+    document.getElementById('progress').style.height = pct + '%';
+    document.getElementById('progress-pct').textContent = Math.round(pct) + '%';
+    document.getElementById('counter').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('btn-prev').disabled = cur === 0;
+    document.getElementById('btn-next').disabled = cur === slides.length - 1;
+  }
+
+  window.__deckGo = go; window.__deckCur = 0;
+
+  document.getElementById('btn-next').onclick = () => { if (cur < slides.length - 1) go(cur + 1); };
+  document.getElementById('btn-prev').onclick = () => { if (cur > 0) go(cur - 1); };
+
+  document.addEventListener('keydown', e => {
+    if (!document.body.classList.contains('presenting')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault(); if (cur < slides.length - 1) go(cur + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (cur > 0) go(cur - 1);
+    }
+  });
+</script>
+<script src="_rtd.js"></script>
+</body>
+</html>

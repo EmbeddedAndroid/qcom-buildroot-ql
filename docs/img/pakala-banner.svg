@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="480" viewBox="0 0 1920 480">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1f3a"/>
+      <stop offset="1" stop-color="#2980b9"/>
+    </linearGradient>
+    <pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="480" fill="url(#g)"/>
+  <rect width="1920" height="480" fill="url(#p)"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3">
+    <rect x="1340" y="110" width="260" height="260" rx="18"/>
+    <rect x="1395" y="165" width="150" height="150" rx="10"/>
+    <path d="M1340 160h-60M1340 220h-60M1340 280h-60M1340 330h-60M1600 160h60M1600 220h60M1600 280h60M1600 330h60M1390 110v-60M1450 110v-60M1510 110v-60M1560 110v-60M1390 370v60M1450 370v60M1510 370v60M1560 370v60"/>
+  </g>
+  <text x="1470" y="252" text-anchor="middle" font-family="Lato, Arial, sans-serif" font-size="40" font-weight="700" fill="#ffffff" fill-opacity="0.85">SM8750</text>
+</svg>

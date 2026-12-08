@@ -150,6 +150,26 @@
       </div>
     </article>
 
+    <!-- Board: Pakala ===================================================== -->
+    <article class="board">
+      <a class="banner" href="pakala/index.html">
+        <img src="img/pakala-banner.svg"
+             alt="Qualcomm SM8750 MTP (SM8750)">
+        <span class="overlay">Pakala
+          <span class="sub">SM8750 MTP &middot; SM8750</span></span>
+      </a>
+      <div class="body">
+        <h2>Pakala</h2>
+        <div class="ids">SoC SM8750 &middot; Qualcomm SM8750 MTP</div>
+        <p class="desc">
+          OP-TEE on the Qualcomm SM8750 MTP: the firmware replacement,
+          quick-start repo/sync/build/sign/flash, LAVA remote flashing, and a
+          slide-by-slide deep dive of the Pakala build system.
+        </p>
+        <a class="cta" href="pakala/index.html">Open Pakala docs &rarr;</a>
+      </div>
+    </article>
+
   </section>
 
   <section class="matrix">
@@ -157,9 +177,7 @@
     <p>
       Every board builds from its manifest:
       <code>repo init -u https://github.com/qualcomm-linux/qcom-buildroot.git -m manifests/&lt;board&gt;.xml</code>,
-      then <code>make</code> in <code>build/</code>. Boards on
-      <a href="board-makefile.html"><code>qcom/board.mk</code></a> share one
-      makefile for the open boot stack.
+      then <code>make</code> in <code>build/</code>.
     </p>
     <div class="table-wrap">
     <table class="boards-matrix">
