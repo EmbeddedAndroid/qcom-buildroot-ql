@@ -122,6 +122,16 @@ class OptionTest(Base):
         with self.assertRaises(SystemExit):
             self.run_gen(self.plan("t t.yaml\n"))
 
+    @unittest.skipUnless(yaml, "PyYAML not installed")
+    def test_efi_sector_size(self):
+        for extra, size in [((), 4096), (("--efi-sector-size", "512"), 512)]:
+            with self.subTest(size=size):
+                _, j = self.initramfs(self.plan("t t.yaml\n"), *extra)
+                steps = j["actions"][0]["deploy"]["postprocess"]["docker"]["steps"]
+                self.assertIn("mkfs.fat -F 32 -S %d efi.bin" % size, steps)
+        with self.assertRaises(SystemExit):
+            self.initramfs(self.plan("t t.yaml\n"), "--efi-sector-size", "4k")
+
 
 if __name__ == "__main__":
     unittest.main()

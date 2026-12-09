@@ -97,7 +97,7 @@ def deploy_initramfs(a):
         "--os-release=@/etc/os-release --devicetree=ingredients/%s --output=uki.efi"
         % (shlex.quote(a.uki_cmdline), a.uki_dtb),
         "truncate -s %s efi.bin" % a.efi_size,
-        "mkfs.fat -F 32 -S 4096 efi.bin",
+        "mkfs.fat -F 32 -S %d efi.bin" % a.efi_sector_size,
         "mmd -i efi.bin ::/EFI",
         "mmd -i efi.bin ::/EFI/BOOT",
         "mmd -i efi.bin ::/EFI/Linux",
@@ -206,6 +206,8 @@ def main(argv=None):
     p.add_argument("--uki-cmdline", required=True, help="kernel command line")
     p.add_argument("--uki-dtb", required=True, help="DTB file name in the ingredients")
     p.add_argument("--efi-size", default="512M", help="efi.bin size")
+    p.add_argument("--efi-sector-size", type=int, default=4096,
+                   help="efi.bin sector size: the block size of the boot medium")
     p.add_argument("--postprocess-image", default=POSTPROCESS_IMAGE,
                    help="container image of the UKI rebuild")
     p.add_argument("--firehose", default="prog_firehose_ddr.elf")
