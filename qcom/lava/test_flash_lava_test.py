@@ -54,11 +54,24 @@ class PlanTest(Base):
         p = self.plan("# comment\n"
                       "a  path/a.yaml\n"
                       "b path/b.yaml X=1 Y=\"two words\"  # trailing\n")
-        self.assertEqual(flt.parse_plan(p), [("a", "path/a.yaml", {}),
-                                             ("b", "path/b.yaml", {"X": "1", "Y": "two words"})])
+        self.assertEqual(flt.parse_plan(p), [("a", "path/a.yaml", {}, None),
+                                             ("b", "path/b.yaml", {"X": "1", "Y": "two words"}, None)])
+
+    def test_repo(self):
+        p = self.plan("repo tk https://example.org/tk.git main\n"
+                      "a path/a.yaml\n"
+                      "b tk:Runner/b.yaml X=1\n")
+        self.assertEqual(flt.parse_plan(p), [("a", "path/a.yaml", {}, None),
+                                             ("b", "Runner/b.yaml", {"X": "1"},
+                                              ("https://example.org/tk.git", "main"))])
 
     def test_errors(self):
-        for text in ["a\n", "a p.yaml NOEQUALS\n", "a p.yaml 'open\n", "# empty\n"]:
+        for text in ["a\n", "a p.yaml NOEQUALS\n", "a p.yaml 'open\n", "# empty\n",
+                     "repo tk https://example.org/tk.git\na p.yaml\n",
+                     "a tk:p.yaml\nrepo tk https://example.org/tk.git main\n",
+                     "repo t:k https://example.org/tk.git main\na p.yaml\n",
+                     "repo tk https://example.org/tk.git main\n"
+                     "repo tk https://example.org/tk.git dev\na tk:p.yaml\n"]:
             with self.subTest(text=text):
                 with self.assertRaises(SystemExit):
                     flt.parse_plan(self.plan(text))
@@ -90,6 +103,19 @@ class JobTest(Base):
         d = j["actions"][4]["test"]["definitions"][0]
         self.assertEqual(d, {"name": "t", "from": "git", "repository": "https://example.org/td.git",
                              "branch": "b", "path": "automated/t.yaml", "parameters": {"K": "v"}})
+
+    def test_repo_definitions(self):
+        sha = "0123456789abcdef0123456789abcdef01234567"
+        _, j = self.initramfs(self.plan("repo tk https://example.org/tk.git %s\n"
+                                        "repo br https://example.org/br.git dev\n"
+                                        "a a.yaml\nb tk:b.yaml\nc br:c.yaml\n" % sha))
+        d = j["actions"][4]["test"]["definitions"]
+        self.assertEqual(d[0], {"name": "a", "from": "git", "repository": "https://example.org/td.git",
+                                "branch": "b", "path": "a.yaml"})
+        self.assertEqual(d[1], {"name": "b", "from": "git", "repository": "https://example.org/tk.git",
+                                "revision": sha, "path": "b.yaml"})
+        self.assertEqual(d[2], {"name": "c", "from": "git", "repository": "https://example.org/br.git",
+                                "branch": "dev", "path": "c.yaml"})
 
     def test_postprocess_image(self):
         _, j = self.initramfs(self.plan("t t.yaml\n"))

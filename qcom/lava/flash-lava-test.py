@@ -18,7 +18,11 @@ Plan file: one test definition per line, '#' starts a comment:
 
   <name> <path in the test-definitions repository> [PARAM=value ...]
 
-Values are shell words (quote values with spaces).
+Values are shell words (quote values with spaces). A definition from
+another repository names it by an alias the plan defines first:
+
+  repo <alias> <url> <branch, or a full commit hash>
+  <name> <alias>:<path in that repository> [PARAM=value ...]
 
 Artifact URLs and tokens are placeholders (<FLASH_URL>, <FLASH_TOKEN>,
 <INGREDIENTS_URL>, <INGREDIENTS_TOKEN>) that qcom/lava/submit-test.sh
@@ -38,8 +42,11 @@ POSTPROCESS_IMAGE = "public.ecr.aws/docker/library/ubuntu:noble-20261110.1"
 
 
 def parse_plan(path):
-    """Return the plan's test definitions as (name, path, {param: value})."""
+    """Return the plan's test definitions as (name, path, {param: value},
+    repository), the repository None for the test-definitions one and
+    (url, branch or commit) for the others."""
     tests = []
+    repos = {}
     with open(path) as f:
         for n, line in enumerate(f, 1):
             try:
@@ -48,15 +55,29 @@ def parse_plan(path):
                 raise SystemExit("%s:%d: %s" % (path, n, e))
             if not words:
                 continue
+            if words[0] == "repo":
+                if len(words) != 4 or not re.match(r"^\w[\w.-]*$", words[1]):
+                    raise SystemExit("%s:%d: expected repo <alias> <url> <branch or commit>" % (path, n))
+                if words[1] in repos:
+                    raise SystemExit("%s:%d: repo %s defined twice" % (path, n, words[1]))
+                repos[words[1]] = (words[2], words[3])
+                continue
             if len(words) < 2:
                 raise SystemExit("%s:%d: expected <name> <path> [PARAM=value ...]" % (path, n))
+            repo = None
+            tpath = words[1]
+            if ":" in tpath:
+                alias, tpath = tpath.split(":", 1)
+                if alias not in repos:
+                    raise SystemExit("%s:%d: no repo %s defined before" % (path, n, alias))
+                repo = repos[alias]
             params = {}
             for w in words[2:]:
                 if "=" not in w:
                     raise SystemExit("%s:%d: %s is not PARAM=value" % (path, n, w))
                 k, v = w.split("=", 1)
                 params[k] = v
-            tests.append((words[0], words[1], params))
+            tests.append((words[0], tpath, params, repo))
     if not tests:
         raise SystemExit("%s: no test definitions" % path)
     return tests
@@ -64,9 +85,11 @@ def parse_plan(path):
 
 def definitions(a, tests):
     out = []
-    for name, path, params in tests:
-        d = {"name": name, "from": "git", "repository": a.test_repo,
-             "branch": a.test_branch, "path": path}
+    for name, path, params, repo in tests:
+        url, rev = repo or (a.test_repo, a.test_branch)
+        d = {"name": name, "from": "git", "repository": url}
+        d["revision" if re.match(r"^[0-9a-f]{40}$", rev) else "branch"] = rev
+        d["path"] = path
         if params:
             d["parameters"] = params
         out.append(d)

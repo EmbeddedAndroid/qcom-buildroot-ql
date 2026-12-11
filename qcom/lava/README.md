@@ -43,7 +43,14 @@ fastrpc       automated/linux/fastrpc/fastrpc.yaml TESTS="adsp:adsp:0:0 cdsp:cds
 ```
 
 Values are shell words. The test definitions come from `LAVA_TEST_REPO` at
-`LAVA_TEST_BRANCH`.
+`LAVA_TEST_BRANCH`. A definition from another repository, such as a
+qcom-linux-testkit suite, names it by an alias defined earlier in the plan;
+a full commit hash pins it, anything else is a branch:
+
+```
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git <commit>
+eth-basic testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Basic_Validation/Ethernet_Basic_Validation.yaml
+```
 
 ## How the test overlay reaches the board
 
