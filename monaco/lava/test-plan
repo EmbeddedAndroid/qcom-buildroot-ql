@@ -1,0 +1,24 @@
+# Test plan of 'make flash-lava-test' (qcom/lava/flash-lava-test.py):
+# <name> <test definition in the test-definitions repository> [PARAM=value ...]
+# U-Boot starts Linux on the first Cortex-A55 (MPIDR 0x10000), which brings
+# up all 8 CPUs.
+boot-handoff     automated/linux/boot-handoff/boot-handoff.yaml BOOT_CPU=0x10000 CPUS=8
+remoteproc-smoke automated/linux/remoteproc-smoke/remoteproc-smoke.yaml DEVICE="adsp cdsp gpdsp0"
+fastrpc          automated/linux/fastrpc/fastrpc.yaml TESTS="adsp:adsp:0:0 cdsp:cdsp:3:0"
+optee-xtest      automated/linux/optee/optee-xtest.yaml TEST_LEVEL=0 TEST_SUITE=regression
+# Blocks the test-definitions plan does not cover, from qcom-linux-testkit.
+# Ethernet_Throughput needs an iperf3 server on the lab network, so it is
+# not listed.
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git 11dea947507c5c00865ac74647abbdf74e0d1f74
+eth-capability   testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Capability_Validation/Ethernet_Capability_Validation.yaml
+eth-inventory    testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Inventory_Validation/Ethernet_Inventory_Validation.yaml
+eth-basic        testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Basic_Validation/Ethernet_Basic_Validation.yaml
+eth-statistics   testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Statistics_Validation/Ethernet_Statistics_Validation.yaml
+pcie             testkit:Runner/suites/Kernel/Baseport/PCIe/PCIe.yaml
+usb-host         testkit:Runner/suites/Kernel/Baseport/USBHost/USBHost.yaml
+wifi-fw          testkit:Runner/suites/Connectivity/WiFi/WiFi_Firmware_Driver/WiFi_Firmware_Driver.yaml
+bt-on-off        testkit:Runner/suites/Connectivity/Bluetooth/BT_ON_OFF/BT_ON_OFF.yaml
+cpufreq          testkit:Runner/suites/Kernel/Baseport/CPUFreq_Validation/CPUFreq_Validation.yaml
+thermal          testkit:Runner/suites/Kernel/Baseport/Thermal_Validation/Thermal_Validation.yaml
+watchdog         testkit:Runner/suites/Kernel/Baseport/watchdog/watchdog.yaml
+hwrng            testkit:Runner/suites/Kernel/Baseport/qcom_hwrng/qcom_hwrng.yaml

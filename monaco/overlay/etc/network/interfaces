@@ -1,0 +1,9 @@
+# eth0 takes a DHCP lease at boot. The QCA8081 link can come up after
+# udhcpc has used up its retries, so udhcpc keeps trying in the background
+# instead of giving up.
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+	udhcpc_opts -b
