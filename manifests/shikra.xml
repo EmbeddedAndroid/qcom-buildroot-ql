@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <include name="manifests/common.xml" />
+  <remote name="qcl" fetch="https://github.com/qualcomm-linux" />
+
+  <project path="build" remote="qcl" name="qcom-buildroot.git" revision="main">
+    <linkfile src="shikra.mk" dest="build/Makefile" />
+  </project>
+
+  <remove-project                      name="linaro-swg/linux.git" />
+  <remove-project                      name="OP-TEE/optee_os.git" />
+  <extend-project                      name="OP-TEE/optee_client.git" revision="0dc5c96d268c81c000f16dcec330b9065ca2d309" />
+  <extend-project                      name="OP-TEE/optee_test.git"   revision="d0c44abc48147f481c9230cf1a0c93f58955147d" />
+
+  <project path="linux"                remote="qcl" name="kernel.git"             revision="27cd2ba09b3377fea4e69efb419d44ca159c2bac" upstream="refs/tags/qcom-next-7.4-rc4-20261202" clone-depth="1" sync-tags="false"/>
+  <project path="arm-trusted-firmware" remote="qcl" name="trusted-firmware-a.git" revision="677135aacc18f8793b86052843eb30d0c022b2a7" upstream="refs/tags/qcom-next-2.15+g5620e8fb-20261204" clone-depth="1" sync-tags="false"/>
+  <project path="optee_os"             remote="qcl" name="optee_os.git"           revision="10359a900523d24e1783e55156bff985fda256cc" upstream="refs/tags/qcom-next-4.11+g0ed4e2d-20261209" clone-depth="1" sync-tags="false"/>
+  <project path="u-boot"               remote="qcl" name="u-boot.git"             revision="6c048ebfa5ef2878820c92aa384229e9de14b0d8" upstream="refs/tags/qcom-next-v2027.01-rc3-20261211" clone-depth="1" sync-tags="false"/>
+</manifest>

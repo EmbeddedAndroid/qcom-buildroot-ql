@@ -1,0 +1,15 @@
+# Both Ethernet ports take a DHCP lease at boot. They can sit on one
+# subnet, so each answers ARP only for its own address and announces only
+# that one: a reply for one port must not come in on the other.
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+	pre-up echo 1 > /proc/sys/net/ipv4/conf/$IFACE/arp_ignore
+	pre-up echo 2 > /proc/sys/net/ipv4/conf/$IFACE/arp_announce
+
+auto eth1
+iface eth1 inet dhcp
+	pre-up echo 1 > /proc/sys/net/ipv4/conf/$IFACE/arp_ignore
+	pre-up echo 2 > /proc/sys/net/ipv4/conf/$IFACE/arp_announce

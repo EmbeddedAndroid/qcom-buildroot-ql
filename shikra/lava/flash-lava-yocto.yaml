@@ -1,0 +1,51 @@
+# LAVA flash job: the complete Yocto release (flash-lava-yocto)
+#
+# Companion to `make flash-lava-yocto`, which packages the unmodified
+# shikra-evk-open-fw Yocto release (rootfs.img included) into
+# shikra/output/shikra-yocto.qcomflash.tar.gz: the LAVA counterpart of
+# flash-yocto. <ARTIFACT_URL> and <ARTIFACT_TOKEN> are filled in by
+# shikra/lava/submit.sh.
+
+device_type: shikra-iqs-evk
+job_name: shikra-flash-lava-yocto
+priority: medium
+visibility: personal
+timeouts:
+  job:
+    minutes: 45
+  connection:
+    minutes: 5
+actions:
+- deploy:
+    to: qdl
+    # Flat layout: the `make flash-lava-yocto` output (files at the tarball
+    # root). For Yocto's own nested *.qcomflash.tar.gz, use
+    # `rootfs_image: core-image-base-shikra-evk-open-fw/rootfs.img` and set
+    # `path:`.
+    rootfs_image: rootfs.img
+    qcomflash:
+      url: <ARTIFACT_URL>
+      headers:
+        Authorization: <ARTIFACT_TOKEN>
+    timeout:
+      minutes: 30
+- boot:
+    method: qdl
+    firehose_program: prog_firehose_ddr.elf
+    rawprogram: rawprogram0.xml
+    patch: patch0.xml
+    storage: emmc
+    timeout:
+      minutes: 15
+- boot:
+    method: minimal
+    auto_login:
+      login_prompt: 'login:'
+      username: root
+      password_prompt: 'Password'
+      password: oelinux123
+    prompts:
+    - 'root@shikra-evk-open-fw'
+    - 'root@(.*):[/~]#'
+    timeout:
+      minutes: 15
