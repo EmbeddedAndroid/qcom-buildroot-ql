@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shikra: Build, Flash &amp; Boot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #ffffff;
+    --slide-bg: #f6f8fa;
+    --border:   #e1e4e5;
+    --text:     #404040;
+    --muted:    #6a737d;
+    --accent:   #2980b9;
+    --green:    #22863a;
+    --yellow:   #b08800;
+    --red:      #cb2431;
+    --purple:   #6f42c1;
+    --code-bg:  #f6f8fa;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.006em;
+  }
+
+  /* ── layout ── */
+  #deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  section {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity .35s ease, transform .35s ease;
+    pointer-events: none;
+  }
+  section.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  section.prev {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* ── chrome ── */
+  #progress {
+    position: fixed;
+    top: 0; left: 0;
+    width: 16px;
+    height: 0;
+    background: var(--accent);
+    transition: height .35s ease;
+    z-index: 99;
+  }
+  #counter {
+    position: fixed;
+    bottom: 16px; right: 24px;
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 99;
+    font-variant-numeric: tabular-nums;
+  }
+  #progress-pct {
+    position: fixed;
+    top: 10px; left: 24px;
+    font-size: 12px; font-weight: 700;
+    color: var(--accent);
+    z-index: 99;
+    font-variant-numeric: tabular-nums;
+  }
+  body.rtd:not(.presenting) #progress-pct { display: none; }
+  #nav {
+    position: fixed;
+    bottom: 12px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 10px;
+    z-index: 99;
+  }
+  #nav button {
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background .2s, color .2s;
+  }
+  #nav button:hover { background: #e1e4e5; color: var(--text); }
+  #nav button:disabled { opacity: .3; cursor: default; }
+
+  /* ── type helpers ── */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--text);
+  }
+  h2 {
+    font-size: clamp(20px, 2.8vw, 36px);
+    font-weight: 700;
+    margin-bottom: 28px;
+    color: var(--text);
+    align-self: flex-start;
+  }
+  h2 .accent { color: var(--accent); }
+  .subtitle {
+    font-size: clamp(14px, 1.8vw, 20px);
+    color: var(--muted);
+    text-align: center;
+    margin-top: 16px;
+    line-height: 1.6;
+    max-width: 680px;
+  }
+
+  /* ── card grid ── */
+  .card-grid {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    max-width: 1000px;
+  }
+  .card-grid.cols2 { grid-template-columns: 1fr 1fr; }
+  .card-grid.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .card {
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+  .card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .card p, .card li {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .card ul { padding-left: 16px; }
+  .card li + li { margin-top: 4px; }
+  .card li span { color: var(--text); }
+
+  /* ── source sub-box ── */
+  .src-box {
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 7px 10px;
+  }
+  .src-box .src-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .src-box .src-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .src-box .src-val + .src-val { margin-top: 4px; }
+  .src-box .src-meta { color: var(--muted); }
+
+  /* ── source bubble (flanks a card) ── */
+  .blob-row {
+    display: grid;
+    grid-template-columns: 260px 1fr 1fr 260px;
+    gap: 12px;
+    width: 100%;
+    max-width: 1170px;
+    align-items: stretch;
+  }
+  .blob-row + .blob-row { margin-top: 12px; }
+  .src-bubble {
+    align-self: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+  }
+  .src-bubble .src-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .src-bubble .src-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .src-bubble .src-val + .src-val { margin-top: 4px; }
+  .src-bubble .src-meta { color: var(--muted); }
+
+  /* ── step list ── */
+  .steps { list-style: none; padding: 0; width: 100%; max-width: 820px; }
+  .steps li {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .steps li:last-child { border-bottom: none; }
+  .step-num {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-body { flex: 1; }
+  .step-body strong { display: block; font-size: 15px; color: var(--text); margin-bottom: 3px; }
+  .step-body span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ── chain diagram ── */
+  .chain {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 10px 0;
+  }
+  .chain-box {
+    flex-shrink: 0;
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: center;
+    min-width: 96px;
+  }
+  .chain-box .cb-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .chain-box .cb-sub {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .chain-box.hl { border-color: var(--accent); background: #e7f2fa; }
+  .chain-box.grn { border-color: var(--green); background: #e6f4ea; }
+  .chain-box.grn .cb-label { color: var(--green); }
+  .chain-box.yel { border-color: var(--yellow); background: #fbf3e0; }
+  .chain-box.yel .cb-label { color: var(--yellow); }
+  .chain-box.pur { border-color: var(--purple); background: #f0eafb; }
+  .chain-box.pur .cb-label { color: var(--purple); }
+  .arrow {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--muted);
+    padding: 0 6px;
+  }
+
+  /* ── code block ── */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text);
+    overflow-x: auto;
+    width: 100%;
+    max-width: 900px;
+  }
+  pre .kw  { color: var(--red); }
+  pre .str { color: var(--green); }
+  pre .cmt { color: var(--muted); font-style: italic; }
+  pre .val { color: var(--accent); }
+  pre .fn  { color: var(--purple); }
+  pre .grn { color: var(--green); }
+  code { font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; font-size: 0.92em; }
+
+  /* ── badge ── */
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-right: 4px;
+  }
+  .badge.blue   { background: #e7f2fa; color: var(--accent); }
+  .badge.green  { background: #e6f4ea; color: var(--green); }
+  .badge.yellow { background: #fbf3e0; color: var(--yellow); }
+  .badge.red    { background: #fbecec; color: var(--red); }
+  .badge.purple { background: #f0eafb; color: var(--purple); }
+
+  /* ── two-col ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 1000px;
+  }
+  .col-head {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 12px;
+  }
+
+  /* ── pill list ── */
+  .pill-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .pill {
+    background: var(--slide-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* ── full-width chain vertical ── */
+  .vchain { width: 100%; max-width: 700px; }
+  .vchain-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    position: relative;
+  }
+  .vchain-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 28px;
+    flex-shrink: 0;
+  }
+  .vchain-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    z-index: 1;
+    margin-top: 4px;
+  }
+  .vchain-dot.grn { background: var(--green); }
+  .vchain-dot.yel { background: var(--yellow); }
+  .vchain-dot.pur { background: var(--purple); }
+  .vchain-line {
+    flex: 1;
+    width: 2px;
+    background: var(--border);
+    margin: 2px auto 0;
+  }
+  .vchain-row:last-child .vchain-line { display: none; }
+  .vchain-content {
+    flex: 1;
+    padding-bottom: 16px;
+  }
+  .vchain-content strong { font-size: 14px; color: var(--text); }
+  .vchain-content small  { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+  /* ── slide-specific ── */
+  #s-title { background: radial-gradient(ellipse at 50% 60%, #e7f2fa 0%, var(--bg) 70%); }
+  #s-title h1 { font-size: clamp(32px, 5vw, 64px); }
+
+  .tagline {
+    margin-top: 28px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ── table ── */
+  table {
+    width: 100%;
+    max-width: 900px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    padding: 0 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  td.muted { color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+
+  /* Scroll-mode override: the original deck CSS keeps non-active sections at
+     opacity:0/translateX (built for a fullscreen one-slide-at-a-time #deck
+     fixed to 100vw/100vh with overflow hidden). In document flow we need
+     every section visible and #deck to grow with its content. */
+  body.rtd:not(.presenting) #deck { width: auto; height: auto; overflow: visible; }
+  body.rtd:not(.presenting) #deck section { opacity: 1; transform: none; pointer-events: all; }
+  /* Vertical rhythm between the flow blocks inside each section */
+  body.rtd:not(.presenting) #deck section > * + * { margin-top: 1.5rem; }
+</style>
+<link rel="stylesheet" href="_rtd.css">
+</head>
+<body class="rtd" data-page="deck" data-deck>
+<main class="rtd-doc">
+<div id="deck">
+<section id="s-title" class="active" data-sec data-sec-title="Overview">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">
+    <img src="assets/qualcomm-mark.svg" alt="Qualcomm" style="width:40px;height:40px;display:block">
+    <span style="font-size:22px;font-weight:600;color:var(--text);letter-spacing:-.01em">Qualcomm</span>
+  </div>
+  <div class="eyebrow">Qualcomm Shikra &middot; Shikra IQS EVK</div>
+  <h1>Shikra</h1>
+  <h1 style="color:var(--accent)">Build &middot; Flash &middot; Boot</h1>
+  <p class="subtitle">
+    How the firmware stack is assembled from source,<br>
+    programmed onto the board, and brought to life.
+  </p>
+  <div class="tagline">
+    <span class="badge green">U-Boot SPL</span>
+    <span class="badge blue">TF-A</span>
+    <span class="badge purple">OP-TEE</span>
+    <span class="badge green">U-Boot</span>
+    <span class="badge yellow">Linux + UKI</span>
+    <span class="badge blue">Buildroot</span>
+    <span class="badge red">QDL Flash</span>
+  </div>
+</section>
+
+<section id="s-agenda" data-sec data-sec-title="Agenda">
+  <h2>Agenda</h2>
+  <div class="card-grid cols3" style="max-width:1020px;gap:10px">
+    <div class="card" onclick="goTo('s-platform')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Platform Overview</h3>
+    </div>
+    <div class="card" onclick="goTo('s-bsa')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Build System</h3>
+    </div>
+    <div class="card" onclick="goTo('s-targets')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Make Targets</h3>
+    </div>
+    <div class="card" onclick="goTo('s-blobs')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Platform Blobs</h3>
+    </div>
+    <div class="card" onclick="goTo('s-flash')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Flashing</h3>
+    </div>
+    <div class="card" onclick="goTo('s-lava')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Flashing via LAVA</h3>
+    </div>
+    <div class="card" onclick="goTo('s-boot')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Boot Chain</h3>
+    </div>
+    <div class="card" onclick="goTo('s-components')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Components</h3>
+    </div>
+    <div class="card" onclick="goTo('s-sources')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Sources</h3>
+    </div>
+    <div class="card" onclick="goTo('s-summary')" style="cursor:pointer;padding:12px 14px">
+      <h3 style="font-size:13px;margin-bottom:3px">Summary</h3>
+    </div>
+  </div>
+</section>
+
+<section id="s-platform" data-sec data-sec-title="Platform Overview">
+  <h2>Platform Overview</h2>
+  <div class="card-grid cols3" style="max-width:900px">
+    <div class="card">
+      <h3>SoC</h3>
+      <ul>
+        <li><span>Qualcomm Shikra</span></li>
+        <li><span>Three Cortex-A55 and one Cortex-A78C</span></li>
+        <li><span>RPM and SHRM firmware, loaded by the SPL</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Board</h3>
+      <ul>
+        <li><span>Qualcomm Shikra IQS EVK</span></li>
+        <li><span>eMMC storage, 512-byte sectors</span></li>
+        <li><span>Serial: ttyMSM0, 115200</span></li>
+        <li><span>USB EDL / QDL flash (prog_firehose_ddr.elf)</span></li>
+        <li><span>LAVA device type <code>shikra-iqs-evk</code></span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Software Stack</h3>
+      <ul>
+        <li><span>U-Boot SPL in place of XBL</span></li>
+        <li><span>TF-A shikra_evk BL31, SPMC at EL3</span></li>
+        <li><span>OP-TEE OS qcom-shikra, FF-A secure partition</span></li>
+        <li><span>U-Boot (UEFI)</span></li>
+        <li><span>Linux/KVM (EL2) + Buildroot initramfs in a Unified Kernel Image</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="max-width:900px; margin-top:16px">
+    <h3>What's in the FIT</h3>
+    <p style="font-size:12px; color:var(--muted); margin:2px 0 10px">
+      <code>shikra/fit.py</code> writes the ITS and <code>mkimage -E</code> builds
+      <code style="color:var(--accent)">uefi.elf</code>, with two configurations the SPL
+      picks by description:
+    </p>
+    <ul style="font-size:12.5px">
+      <li><span>pre-ddr</span>: PMIC settings (Cocos, Wailua), DDR config blocks (LP4, LP5), ECC settings, SHRM and QcLib</li>
+      <li><span>post-ddr</span>: BL31 (0xa1300000), OP-TEE <code>tee-raw.bin</code> (0xa1600000), U-Boot (0x9f400000) and its DTB, RPM, and the OP-TEE partition manifest (0xa1400000)</li>
+    </ul>
+    <div class="src-box" style="border-left-color:var(--yellow)">
+      <span class="src-label" style="color:var(--yellow)">Not in the FIT</span>
+      <div class="src-val src-meta">The SPL = <code style="font-size:10px">xbl.elf</code>: MBN v6 SBL1 image with a qtestsign test signature, loaded by PBL into boot IMEM at 0x0c219000</div>
+    </div>
+  </div>
+</section>
+
+<section id="s-bsa" data-sec data-sec-title="Build System">
+  <h2>Build System Architecture</h2>
+  <div class="card-grid cols2" style="max-width:900px; margin-bottom:20px">
+    <div class="card">
+      <h3>Entry Point</h3>
+      <ul>
+        <li><span><code style="color:var(--accent)">shikra.mk</code>: top-level GNU Make, linked to <code>build/Makefile</code> by the manifest</span></li>
+        <li><span>Calls into <code style="color:var(--accent)">common.mk</code> for shared targets (OP-TEE, Buildroot)</span></li>
+        <li><span>Toolchains from <code>toolchain.mk</code> (<code>make toolchains</code>)</span></li>
+        <li><span>All components are AArch64-only</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Key Directories</h3>
+      <ul>
+        <li><span><code style="color:var(--green)">shikra/input/</code>: hand-placed flash files</span></li>
+        <li><span><code style="color:var(--green)">shikra/output/</code>: generated artifacts</span></li>
+        <li><span><code style="color:var(--green)">shikra/blobs/</code>: fetched boot binaries and partition tables</span></li>
+        <li><span><code style="color:var(--yellow)">shikra/lava/</code>: LAVA jobs, submit.sh and the test plan</span></li>
+        <li><span><code style="color:var(--yellow)">shikra/ukify/</code>: EFI stub for the UKI</span></li>
+        <li><span><code style="color:var(--yellow)">shikra/fit.py</code>: writes the FIT source</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="chain" style="margin-bottom:4px">
+    <div class="chain-box grn"><div class="cb-label">U-Boot</div><div class="cb-sub">SPL &middot; u-boot-nodtb.bin</div></div>
+    <div class="arrow">+</div>
+    <div class="chain-box pur"><div class="cb-label">TF-A &middot; OP-TEE</div><div class="cb-sub">bl31.bin &middot; tee-raw.bin</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box hl" style="min-width:150px"><div class="cb-label">make spl fit</div><div class="cb-sub">SPL &rarr; xbl.elf<br>FIT &rarr; uefi.elf</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box"><div class="cb-label" style="color:var(--red)">make flash-bootimage</div><div class="cb-sub">QDL / Firehose</div></div>
+  </div>
+  <div class="chain">
+    <div class="chain-box yel"><div class="cb-label">Linux</div><div class="cb-sub">vmlinuz.efi &middot; shikra-iqs-evk-el2.dtb</div></div>
+    <div class="arrow">+</div>
+    <div class="chain-box grn"><div class="cb-label">Buildroot</div><div class="cb-sub">rootfs.cpio.gz</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box hl"><div class="cb-label">make uki</div><div class="cb-sub">uki.efi &rarr; efi.bin</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="chain-box"><div class="cb-label" style="color:var(--red)">make flash-uki</div><div class="cb-sub">QDL / Firehose</div></div>
+  </div>
+</section>
+
+<section id="s-targets" data-sec data-sec-title="Make Targets">
+  <h2>Make Targets</h2>
+  <table style="max-width:820px">
+    <thead><tr><th style="width:26%">Target</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>all</code></td><td class="muted">optee-os, tfa, u-boot, spl, fit, linux, buildroot, uki</td></tr>
+      <tr><td><code>bootimage</code></td><td class="muted">xbl.elf (SPL) and uefi.elf (FIT)</td></tr>
+      <tr><td><code>tfa</code></td><td class="muted">TF-A BL31 and the OP-TEE partition manifest</td></tr>
+      <tr><td><code>u-boot</code></td><td class="muted">U-Boot SPL and U-Boot proper, one build</td></tr>
+      <tr><td><code>spl</code></td><td class="muted">qtestsign the SPL into xbl.elf</td></tr>
+      <tr><td><code>fit</code></td><td class="muted">the FIT, uefi.elf</td></tr>
+      <tr><td><code>optee-os</code>, <code>linux</code>, <code>linux-defconfig</code>, <code>buildroot</code></td><td class="muted">the components</td></tr>
+      <tr><td><code>uki</code></td><td class="muted">efi.bin: UKI with kernel, DTB, initramfs and command line</td></tr>
+      <tr><td><code>fetch-blobs</code></td><td class="muted">Shikra boot binaries 00106 + qcom-ptool partition tables into shikra/blobs/</td></tr>
+      <tr><td><code>flash-bootimage</code></td><td class="muted">qdl: partition tables, stock boot firmware, xbl.elf + uefi.elf</td></tr>
+      <tr><td><code>flash-uki</code></td><td class="muted">qdl the efi partition (efi.bin) only</td></tr>
+      <tr><td><code>yocto</code> / <code>flash-yocto</code></td><td class="muted">build / flash the reference meta-qcom <code>shikra-evk-open-fw</code> release</td></tr>
+      <tr><td><code>flash-lava</code></td><td class="muted">flash-bootimage + flash-uki on a LAVA lab board</td></tr>
+      <tr><td><code>flash-lava-yocto</code></td><td class="muted">flash-yocto on a LAVA lab board</td></tr>
+      <tr><td><code>flash-lava-test</code></td><td class="muted">flash-lava + the test plan (shikra/lava/test-plan)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s-blobs" data-sec data-sec-title="Platform Blobs">
+  <h2>Proprietary Platform Blobs</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>Boot binaries</h3>
+      <ul>
+        <li><span>Shikra boot binaries 00106, public test-device package of the Qualcomm Software Center, SHA-256 pinned</span></li>
+        <li><span>Build inputs: <code>qc_sec.mbn</code> (the SPL links it), the FIT blobs (PMIC, DDR and ECC settings, and <code>fit-elf/</code>: SHRM, QcLib and RPM split per segment with their addresses in <code>manifest.json</code>)</span></li>
+        <li><span>Flash inputs: the firehose programmer <code>prog_firehose_ddr.elf</code> and the stock firmware of the other boot partitions (<code>xbl_config</code>, <code>uefi_dtb</code>, <code>shrm</code>, <code>tz</code>, <code>rpm</code>, <code>hyp</code>, <code>keymaster</code>, <code>qupfw</code>, <code>uefisecapp</code>, <code>devcfg</code>, <code>toolsfv</code>)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Partition tables</h3>
+      <ul>
+        <li><span>qcom-ptool <code>platforms/shikra-evk.yaml</code> (eMMC) at a pinned revision: gpt_main0/backup0, rawprogram0 and patch0 XMLs</span></li>
+        <li><span>The flash targets write a subset of rawprogram0.xml: <code>rawprogram0-boot.xml</code> and <code>rawprogram0-only-kernel.xml</code></span></li>
+        <li><span>The cdt and ddr partitions are not written: the board keeps its CDT and DDR training data. If the new layout moves the ddr partition, QcLib finds a bad checksum there, trains DDR again (14 s) and saves the result</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-flash" data-sec data-sec-title="Flashing">
+  <h2>Flashing</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>make flash-bootimage</h3>
+      <ul>
+        <li><span>qdl --storage emmc prog_firehose_ddr.elf rawprogram0-boot.xml patch0.xml</span></li>
+        <li><span>Writes the partition tables, both slots of xbl and uefi with this build, and the other boot partitions (<code>xbl_config</code>, <code>uefi_dtb</code>, <code>shrm</code>, <code>tz</code>, <code>rpm</code>, <code>hyp</code>, <code>keymaster</code>, <code>qupfw</code>, <code>uefisecapp</code>, <code>devcfg</code>, <code>toolsfv</code>) with the Shikra boot binaries 00106</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>make flash-uki</h3>
+      <ul>
+        <li><span>qdl --storage emmc prog_firehose_ddr.elf rawprogram0-only-kernel.xml patch0.xml</span></li>
+        <li><span>Writes the efi partition only: kernel and rootfs iteration without touching the boot chain</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="src-box" style="max-width:900px">
+    <span class="src-label">Lookup order</span>
+    <div class="src-val">shikra/input/ &rarr; Yocto deploy dir &rarr; shikra/blobs/ (make fetch-blobs)</div>
+  </div>
+  <p style="margin-top:12px; font-size:13px; color:var(--muted); max-width:760px">
+    Put the board in EDL (USB 9008) first. <code>make flash-yocto</code> writes the
+    complete meta-qcom release instead and overwrites what flash-bootimage and
+    flash-uki installed.
+  </p>
+</section>
+
+<section id="s-lava" data-sec data-sec-title="Flashing via LAVA">
+  <h2>Flashing via LAVA</h2>
+  <div class="card-grid cols3" style="max-width:960px">
+    <div class="card">
+      <h3>make flash-lava</h3>
+      <ul>
+        <li><span>Flat tarball shikra/output/shikra-flash.qcomflash.tar.gz: what flash-bootimage + flash-uki write</span></li>
+        <li><span>shikra/lava/submit.sh uploads it and flashes a <code>shikra-iqs-evk</code> board with shikra/lava/flash-lava.yaml</span></li>
+        <li><span>The rootfs is in the UKI: the job boots to the Buildroot shell</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>make flash-lava-yocto</h3>
+      <ul>
+        <li><span>The complete Yocto release (rootfs.img included) as-is</span></li>
+        <li><span>The LAVA counterpart of flash-yocto</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>make flash-lava-test</h3>
+      <ul>
+        <li><span>The job rebuilds the UKI on the worker with the LAVA test overlay in the initramfs, on an ESP with 512-byte sectors</span></li>
+        <li><span>Runs shikra/lava/test-plan: boot-handoff and kernel-health, the qcom-linux-testkit probe check and Ethernet suites on both ports (inventory, capability, link and DHCP, statistics, dual port), CPU frequency, thermal, watchdog, RNG, SMMU, USB host, PCIe, Bluetooth, Wi-Fi and audio card checks, the CDSP and audio DSP, FastRPC, then the OP-TEE xtest regression suite at level 0</span></li>
+        <li><span>See qcom/lava/README.md</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-boot" data-sec data-sec-title="Boot Chain">
+  <h2>Boot Chain</h2>
+  <table style="max-width:900px">
+    <thead><tr><th>Stage</th><th>Image</th><th>Partition</th><th>Where it runs</th></tr></thead>
+    <tbody>
+      <tr><td>PBL</td><td>ROM</td><td></td><td>EL3</td></tr>
+      <tr><td>U-Boot SPL (qcom_shikra_spl_defconfig)</td><td><code>xbl.elf</code></td><td>xbl_a, xbl_b</td><td>EL3, boot IMEM</td></tr>
+      <tr><td>pre-ddr: PMIC, DDR, ECC settings, SHRM, QcLib</td><td><code>uefi.elf</code></td><td>uefi_a, uefi_b</td><td>QcLib called by the SPL; SHRM</td></tr>
+      <tr><td>post-ddr: TF-A BL31 (shikra_evk), OP-TEE (qcom-shikra), U-Boot, RPM</td><td><code>uefi.elf</code></td><td>uefi_a, uefi_b</td><td>EL3, S-EL1, EL2; RPM</td></tr>
+      <tr><td>Linux (shikra-iqs-evk-el2) + Buildroot initramfs</td><td><code>efi.bin</code> (UKI)</td><td>efi</td><td>EL2 (KVM), EL0</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px; font-size:13px; color:var(--muted); max-width:760px">
+    The SPL reads the CDT and the DDR training data from their eMMC partitions, runs
+    the pre-ddr configuration of the FIT to bring up DDR, then loads the post-ddr one
+    and enters BL31. BL31 starts OP-TEE as an FF-A secure partition under its EL3 SPMC
+    (the partition manifest comes in the FIT) and then U-Boot, which starts the UKI
+    from EFI/BOOT/bootaa64.efi on the ESP. Linux runs at EL2 with the EL2 device tree.
+  </p>
+</section>
+
+<section id="s-components" data-sec data-sec-title="Components">
+  <h2>Components</h2>
+  <div class="card-grid cols2" style="max-width:960px">
+    <div class="card">
+      <h3>U-Boot</h3>
+      <ul>
+        <li><span>qcom_shikra_spl_defconfig + tfa-optee.config: the SPL and U-Boot proper (0x9f400000, DT shikra-iqs-evk) in one build</span></li>
+        <li><span>xbl.elf: the SPL, MBN v6, image type SBL1, qtestsign at a pinned revision</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>TF-A</h3>
+      <ul>
+        <li><span><code>TF_A_FLAGS ?= PLAT=shikra_evk SPD=spmd SPMD_SPM_AT_SEL2=0 SPMC_AT_EL3=1</code>; targets bl31 and dtbs (shikra_tos_fw_manifest.dtb)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>OP-TEE OS</h3>
+      <ul>
+        <li><span>PLATFORM=qcom-shikra, built through common.mk, CFG_TEE_RAM_VA_SIZE=0x00200000 (TZDRAM 0xa1600000-0xa38fffff)</span></li>
+        <li><span>Log level 2, so OP-TEE prints its version at boot</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Linux</h3>
+      <ul>
+        <li><span>defconfig + TEE/OP-TEE over FF-A, EFI_ZBOOT, KVM, MODULES=n: every driver defconfig builds as a module is built in, so the Ethernet MACs and DP83867 PHYs, USB, PCIe, GPU, display, video, audio, Wi-Fi, Bluetooth, TPM and the PAS remoteprocs are all in the image; the build checks the Shikra GCC, TLMM and interconnect drivers, SDHCI MSM, the GENI serial console and the PAS remoteproc drivers</span></li>
+        <li><span>ARM_SMCCC_SOC_ID off: the Qualcomm socinfo device must own soc0</span></li>
+        <li><span>DTB shikra-iqs-evk-el2.dtb</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>UKI</h3>
+      <ul>
+        <li><span>ukify: vmlinuz.efi + shikra-iqs-evk-el2.dtb + rootfs.cpio.gz + <code>root=/dev/ram0 rw console=ttyMSM0,115200 earlycon qcom_scm.download_mode=1</code></span></li>
+        <li><span>efi.bin: 512 MiB FAT32, 512-byte sectors, UKI as EFI/Linux/uki.efi and EFI/BOOT/bootaa64.efi</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Buildroot</h3>
+      <ul>
+        <li><span>Initramfs with optee_client and xtest, qrtr-ns, tqftpserv and the FastRPC daemon, ethtool, iperf3, iproute2 and rngtest; both Ethernet ports take a DHCP lease at boot</span></li>
+        <li><span><code>/lib/firmware</code> from linux-firmware 20261124 (SHA-256 checked, <code>shikra/firmware.sha256</code>): the QUP serial engine firmware, the CDSP and audio DSP, the Adreno 704, the video codec, the AudioReach topology and the WCN3988 Bluetooth and Wi-Fi; not the modem, which needs rmtfs</span></li>
+        <li><span><code>/usr/share/qcom</code> from dsp-binaries 20261124: the FastRPC runtime of the CDSP build in <code>/lib/firmware</code>; <code>make verify-blobs</code> checks that they match</span></li>
+        <li><span><code>TEST=y</code> adds the packages of the test plan (qcom/test.mk)</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-issues" data-sec data-sec-title="Known Issues">
+  <h2>Known Issues</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>OP-TEE: no LSP id in the SP manifest</h3>
+      <ul>
+        <li><span>OP-TEE prints <code>el3_lsp_comm_init: EL3_LSP_COMM: no valid "qcom,tee-lsp-id" in the SP manifest</code>: the TF-A partition manifest (<code>shikra_tos_fw_manifest.dts</code>) has no LSP id while OP-TEE builds the service in</span></li>
+        <li><span>Boot, xtest and the PAS remoteprocs (CDSP and audio DSP) are not affected</span></li>
+        <li><span>meta-qcom builds show the same; the fix belongs in TF-A or OP-TEE</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Not up on the open firmware</h3>
+      <ul>
+        <li><span>Modem: not started, as its firmware is not staged (it needs rmtfs)</span></li>
+        <li><span>Sound card: the audio DSP runs, but the card stays in deferred probe (<code>va_macro: unable to get mclk clock</code>); not analysed. At boot the audio DSP asks tqftpserv for a sensor configuration the rootfs does not have, about 300 lines on the console</span></li>
+        <li><span>CPU frequency: <code>osm-l3 fd90000.interconnect: error hardware not enabled</code>, so qcom-cpufreq-hw finds no interconnect path and the CPUs stay at their boot clock</span></li>
+        <li><span>Bluetooth: the WCN3988 does not answer (<code>command 0xfc00 tx timeout</code>). The serial engine DMA reaches the apps SMMU as stream ID 0xe0 and is blocked, as TF-A leaves the QUP VMID table empty; with the table filled the UART transmits, but the chip still sends nothing back. The stock image reads the chip with the same kernel and devicetree</span></li>
+        <li><span>Taking CPU0 offline resets the SoC</span></li>
+        <li><span>The apps SMMU faults on stream ID 0xe0 at every Bluetooth retry (above)</span></li>
+        <li><span>The testkit Ethernet suites expect the ports up: on a port that starts down, Ethernet_Basic cannot restore the link settings it read (autoneg off, no speed, as stmmac reports without a PHY) and its DHCP helper replaces the default route of the other port, which goes away with the port. Both ports are up at boot, where the suites pass</span></li>
+        <li><span>Also on the stock image: the TPM on spi5 times out (-110), the PCIe PHY does not initialise (-110)</span></li>
+        <li><span>The testkit probe check also lists ICE (<code>qcom-ice 4748000.crypto: ICE SCM interface not found</code>, -95), <code>g_mass_storage</code> -22 on both USB controllers and the missing <code>regulatory.db</code> (-2); not analysed</span></li>
+        <li><span>The testkit SMMU check fails on <code>arm-smmu 59a0000.iommu: Failed to disable prefetcher for errata workarounds, check SACR.CACHE_LOCK</code>, which the stock image does not print; not analysed</span></li>
+        <li><span>TCP from eth0 to eth1 through the lab switch (eth1 in its own network namespace) runs at 330 to 390 Mbit/s: both MAC interrupts land on CPU0, which spends 90 to 100% of its time in interrupt and softirq context while the other CPUs idle, all at the boot clock. Moving the interrupts to CPU2 and CPU3 does not scale cleanly (210 to 570 Mbit/s, depending on the direction and the CPU iperf3 runs on), so no affinity setup is shipped</span></li>
+        <li><span>Suspend: s2idle resumes on the RTC alarm, but the USB controller at 4e00000 fails to resume (QMP PHY init -110). Deep suspend (<code>mem</code>) never comes back, not even on the RTC alarm, which fires outside suspend; the stock 6.18 image resumes from both. While Bluetooth retries, its serial device fails the suspend with -110</span></li>
+        <li><span>HDMI depends on the board: on shikra-hyd-07 the DPU, DSI and LT9611UXD bridge bind; on shikra-cmb-01 the bridge does not answer (<code>lt9611c 4-0041: failed to read chip id.</code>), as on the stock image. No lab board has a monitor, so display output is not tested</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s-sources" data-sec data-sec-title="Sources">
+  <h2>Sources</h2>
+  <table style="max-width:900px">
+    <thead><tr><th>Component</th><th>Repository, revision (manifests/shikra.xml)</th></tr></thead>
+    <tbody>
+      <tr><td>Linux</td><td><code>qualcomm-linux/kernel</code> <code>27cd2ba09b33</code> (tag qcom-next-7.4-rc4-20261202)</td></tr>
+      <tr><td>TF-A</td><td><code>qualcomm-linux/trusted-firmware-a</code> <code>677135aacc18</code> (tag qcom-next-2.15+g5620e8fb-20261204)</td></tr>
+      <tr><td>OP-TEE OS</td><td><code>qualcomm-linux/optee_os</code> <code>10359a900523</code> (tag qcom-next-4.11+g0ed4e2d-20261209)</td></tr>
+      <tr><td>U-Boot</td><td><code>qualcomm-linux/u-boot</code> <code>6c048ebfa5ef</code> (tag qcom-next-v2027.01-rc3-20261211)</td></tr>
+      <tr><td>OP-TEE client, xtest</td><td>OP-TEE/optee_client, optee_test (pinned in the board manifest)</td></tr>
+      <tr><td>Buildroot</td><td><code>buildroot/buildroot</code> (manifests/common.xml)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px; font-size:13px; color:var(--muted); max-width:760px">
+    The revisions are the ones meta-qcom master builds its <code>shikra-evk-open-fw</code>
+    machine from as of 2026-12-11. The boot binaries and the qcom-ptool revision are pinned in shikra.mk.
+  </p>
+</section>
+
+<section id="s-summary" data-sec data-sec-title="Summary">
+  <h2>Summary</h2>
+  <div class="card-grid cols2" style="max-width:900px">
+    <div class="card">
+      <h3>Build</h3>
+      <ul>
+        <li><span><code>make toolchains &amp;&amp; make fetch-blobs &amp;&amp; make</code></span></li>
+        <li><span>No signing step: xbl.elf carries a qtestsign test signature</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Flash</h3>
+      <ul>
+        <li><span>Desk: <code>make flash-bootimage</code>, then <code>make flash-uki</code></span></li>
+        <li><span>Lab: <code>make flash-lava</code> or <code>make flash-lava-test</code></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div><!-- #deck -->
+
+<div id="progress"></div>
+<div id="progress-pct"></div>
+<div id="counter"></div>
+<div id="nav">
+  <button id="btn-prev">← Prev</button>
+  <button id="btn-next">Next →</button>
+</div>
+
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll('section'));
+  let cur = 0;
+
+  function goTo(id) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (!document.body.classList.contains('presenting')) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const idx = slides.indexOf(target);
+    if (idx >= 0) go(idx);
+  }
+
+  function go(n) {
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('prev');
+    setTimeout(() => slides[cur < n ? cur : n].classList.remove('prev'), 380);
+    cur = n;
+    window.__deckCur = cur;
+    slides[cur].classList.add('active');
+    var pct = (cur / (slides.length - 1)) * 100;
+    document.getElementById('progress').style.height = pct + '%';
+    document.getElementById('progress-pct').textContent = Math.round(pct) + '%';
+    document.getElementById('counter').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('btn-prev').disabled = cur === 0;
+    document.getElementById('btn-next').disabled = cur === slides.length - 1;
+  }
+
+  window.__deckGo = go; window.__deckCur = 0;
+
+  document.getElementById('btn-next').onclick = () => { if (cur < slides.length - 1) go(cur + 1); };
+  document.getElementById('btn-prev').onclick = () => { if (cur > 0) go(cur - 1); };
+
+  document.addEventListener('keydown', e => {
+    if (!document.body.classList.contains('presenting')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault(); if (cur < slides.length - 1) go(cur + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (cur > 0) go(cur - 1);
+    }
+  });
+</script>
+<script src="_rtd.js"></script>
+</body>
+</html>
