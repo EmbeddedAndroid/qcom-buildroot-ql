@@ -1,0 +1,58 @@
+# LAVA flash job: loader + kernel (flash-lava)
+#
+# Companion to `make flash-lava`, which packages the combined loader + kernel
+# payload into agatti/output/agatti-flash.qcomflash.tar.gz (the whole edk2
+# layout: GPT, boot firmware, tz, uefi and efi; no rootfs.img, see the
+# flash-lava target in agatti.mk). This job flashes that tarball to a remote qrb2210-arduino-imola
+# board via LAVA instead of running qdl over local USB, then boots it to the
+# Buildroot shell: the rootfs is the initramfs inside the UKI, so the board
+# needs nothing else on its disk.
+#
+# path: is NOT set: `make flash-lava` builds a FLAT tarball (files at the
+# root), so qdl runs from the tarball root.
+#
+# Submit + monitor: see README.md in this directory. <ARTIFACT_URL> and
+# <ARTIFACT_TOKEN> are placeholders that agatti/lava/submit.sh fills in after
+# uploading the tarball.
+
+device_type: qrb2210-arduino-imola
+job_name: agatti-flash-lava
+priority: medium
+# personal: the deploy URL carries the artifact token inline.
+visibility: personal
+timeouts:
+  job:
+    minutes: 40
+  connection:
+    minutes: 5
+actions:
+- deploy:
+    to: qdl
+    qcomflash:
+      url: <ARTIFACT_URL>
+      headers:
+        Authorization: <ARTIFACT_TOKEN>
+    timeout:
+      minutes: 25
+- boot:
+    method: qdl
+    firehose_program: prog_firehose_ddr.elf
+    # The qcom-ptool edk2 layout on the eMMC user area, the same writes as
+    # flash-usb: both GPTs, the boot firmware, tz, uefi and efi, with
+    # modemst1/2, fsg and fsc zeroed; xbl_config keeps the board's own.
+    # patch0.xml fixes up the GPT headers and the last partition for the
+    # eMMC size.
+    rawprogram: rawprogram0.xml
+    patch: patch0.xml
+    storage: emmc
+    timeout:
+      minutes: 15
+- boot:
+    method: minimal
+    auto_login:
+      login_prompt: 'buildroot login:'
+      username: root
+    prompts:
+    - '\n# '
+    timeout:
+      minutes: 15

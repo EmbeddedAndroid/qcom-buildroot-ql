@@ -1,0 +1,47 @@
+#!/bin/sh
+#
+# S43bdaddr - give the Bluetooth controller the board's own address.
+#
+# The WCN3988 has no address of its own, so hci0 stays unconfigured until
+# one is set. The UNO Q keeps it in the "bdaddr" partition of the eMMC boot0
+# area (first six bytes, most significant first), which the stock boot
+# loader passes on as local-bd-address. Set it as the public address of
+# hci0 instead; the kernel re-runs the controller setup with it.
+#
+
+part_by_name() {
+	for u in /sys/class/block/*/uevent; do
+		if grep -qx "PARTNAME=$1" "$u"; then
+			basename "$(dirname "$u")"
+			return 0
+		fi
+	done
+	return 1
+}
+
+case "$1" in
+    start)
+        p=$(part_by_name bdaddr) || { echo "no bdaddr partition, skipping"; exit 0; }
+        a=$(dd if=/dev/"$p" bs=6 count=1 2>/dev/null |
+            hexdump -v -e '6/1 "%02X:"' | sed 's/:$//')
+        case "$a" in
+            ""|00:00:00:00:00:00|FF:FF:FF:FF:FF:FF)
+                echo "no Bluetooth address in $p, skipping"; exit 0 ;;
+        esac
+        n=0
+        while [ ! -e /sys/class/bluetooth/hci0 ] && [ $n -lt 20 ]; do
+            sleep 1; n=$((n + 1))
+        done
+        [ -e /sys/class/bluetooth/hci0 ] || { echo "no hci0 after ${n}s, skipping"; exit 0; }
+        echo "Setting the Bluetooth address to $a"
+        printf 'menu mgmt\nselect 0\npublic-addr %s\nback\nquit\n' "$a" |
+            bluetoothctl > /dev/null 2>&1
+        ;;
+    stop|restart)
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+esac
+
+exit 0

@@ -1,0 +1,11 @@
+# Test plan of 'make flash-lava-test LAVA_TEST_PLAN=$PWD/agatti/lava/test-plan-connectivity'
+# (qcom/lava/flash-lava-test.py): remoteprocs, Wi-Fi, Bluetooth and Ethernet.
+# Keep the initramfs of every plan under 150 MiB so it boots on the 2 GB
+# UNO Q; see the comment in test-plan.
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git 11dea947507c5c00865ac74647abbdf74e0d1f74
+remoteproc-smoke automated/linux/remoteproc-smoke/remoteproc-smoke.yaml SKIP= WAIT_TIME=30
+wifi-firmware    testkit:Runner/suites/Connectivity/WiFi/WiFi_Firmware_Driver/WiFi_Firmware_Driver.yaml
+wifi-onoff       testkit:Runner/suites/Connectivity/WiFi/WiFi_OnOff/WiFi_OnOff.yaml
+bt-firmware      testkit:Runner/suites/Connectivity/Bluetooth/BT_FW_KMD_Service/BT_FW_KMD_Service.yaml
+bt-onoff         testkit:Runner/suites/Connectivity/Bluetooth/BT_ON_OFF/BT_ON_OFF.yaml
+ethernet         testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Inventory_Validation/Ethernet_Inventory_Validation.yaml

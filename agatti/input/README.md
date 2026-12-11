@@ -1,0 +1,23 @@
+# agatti/input: pre-built and flash input files
+
+This directory holds files the build does not produce and that must be placed
+here manually before use.
+
+## tz.mbn
+
+XBL authenticates the TZ image with the QTI authenticator even with secure
+boot disabled and rejects a qtestsign signature, so the TF-A BL2 needs a QTI
+signature. `make sign-bl2` (run by `make tfa` when `CASS_CAPABILITY` is set)
+signs it through the QTI remote signing service into `agatti/output/tz.mbn`.
+Without access to that service, place a QTI-signed `tz.mbn` here: the flash
+targets use `agatti/output/tz.mbn` when it exists and this file otherwise. BL2
+loads BL31, OP-TEE and U-Boot from the FIP in the uefi partition; sign a new
+tz.mbn whenever the TF-A tree changes.
+
+## prog_firehose_ddr.elf
+
+The `flash-bootimage`, `flash-uki` and `flash-lava-package` targets need the
+eMMC firehose programmer qdl loads in EDL mode. They take it from here, or
+else from `agatti/blobs/`, where `make fetch-blobs` extracts it from the
+QRB2210 boot binaries 00021 of the Qualcomm Software Center. The target exits
+with an error naming the file if neither location has it.

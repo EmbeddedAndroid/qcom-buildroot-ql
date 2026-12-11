@@ -1,0 +1,8 @@
+# Test plan of 'make flash-lava-test LAVA_TEST_PLAN=$PWD/agatti/lava/test-plan-optee'
+# (qcom/lava/flash-lava-test.py): OP-TEE, CPUFreq and RTC.
+# Keep the initramfs of every plan under 150 MiB so it boots on the 2 GB
+# UNO Q; see the comment in test-plan.
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git 11dea947507c5c00865ac74647abbdf74e0d1f74
+optee-xtest      automated/linux/optee/optee-xtest.yaml TEST_LEVEL=0 TEST_SUITE=regression
+cpufreq          testkit:Runner/suites/Kernel/Baseport/CPUFreq_Validation/CPUFreq_Validation.yaml
+rtc              testkit:Runner/suites/Kernel/Baseport/RTC_Validation/RTC_Validation.yaml
