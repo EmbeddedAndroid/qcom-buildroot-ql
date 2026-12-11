@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP-TEE on Qualcomm Agatti (QRB2210 / Arduino UNO Q)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_rtd.css">
+</head>
+<body class="rtd" data-page="index">
+<main class="rtd-doc">
+
+  <a href="#contents" style="text-decoration:none;">
+    <div style="position:relative; max-width:960px; margin:14px 0 22px;">
+      <img src="img/agatti-banner.svg"
+           alt="Arduino UNO Q (QRB2210)"
+           style="width:100%; height:auto; display:block; border-radius:8px;">
+      <span style="position:absolute; left:3%; top:50%; transform:translateY(-50%);
+                   color:#fff; font-weight:700; line-height:1.15;
+                   font-size:clamp(20px, 3.2vw, 40px);
+                   text-shadow:0 2px 10px rgba(0,0,0,.6);">Open Boot Firmware<br>
+        <span style="font-weight:400; font-size:.5em; line-height:1.2;">Arduino UNO Q &middot; QRB2210 (QCM2290 family)</span></span>
+    </div>
+  </a>
+
+  <h1 id="top">OP-TEE on Qualcomm Agatti</h1>
+  <p>
+    A build system for OP-TEE on the <strong>Arduino UNO Q</strong>, a development
+    board for the Qualcomm <strong>QRB2210 (QCM2290 family)</strong> SoC, to enable TZ open
+    firmware development.
+  </p>
+  <p>
+    The QRB2210 runs 4 Cortex-A53 cores, an Adreno 702 GPU and the Hexagon ADSP. On the Arduino UNO Q, XBL and
+    the rest of the boot firmware come from the QRB2210 boot binaries
+    (the build replaces the tz, uefi and efi images); everything after XBL is
+    built from source: TF-A BL2 and BL31, OP-TEE OS, U-Boot, and Linux at EL2
+    with KVM, with a Buildroot initramfs inside a Unified Kernel Image. Linux
+    starts the ADSP through the OP-TEE PAS service. Wi-Fi needs the modem,
+    which the open TZ cannot start yet (HWKM key provisioning missing);
+    tracked separately.
+  </p>
+
+  <div class="rtd-note">
+    <strong>Note:</strong> This is an active development build system; interfaces,
+    manifest revisions, and flash procedures may change.
+    When this documentation and <code>agatti.mk</code> disagree, trust the makefile.
+  </div>
+
+  <h2 id="contents">Contents</h2>
+  <ul class="rtd-toctree">
+    <li><a href="why.html">Why this Build System?<span class="sub">Speed &middot; no Yocto &middot; centralized manifest</span></a></li>
+    <li><a href="firmware-replacement.html">The Firmware Replacement<span class="sub">What TF-A &middot; OP-TEE &middot; KVM &middot; U-Boot replace</span></a></li>
+    <li><a href="quick-start.html">Quick Start<span class="sub">repo init &middot; sync &middot; build &middot; sign &middot; flash</span></a></li>
+    <li><a href="agatti.html">Agatti: Deep Dive<span class="sub">the build system, slide by slide</span></a></li>
+  </ul>
+
+  <footer style="text-align:center; margin-top:2.5rem;">
+    <strong>Open Source Technical Team</strong><br>
+    <img src="img/qualcomm-logo.svg" alt="Qualcomm"
+         style="height:24px; width:auto; margin-top:12px; display:inline-block;">
+  </footer>
+
+</main>
+<script src="_rtd.js"></script>
+</body>
+</html>
