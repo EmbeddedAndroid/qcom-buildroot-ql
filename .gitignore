@@ -45,3 +45,11 @@ __pycache__/
 !/pakala/input/README.md
 /pakala/output/*
 !/pakala/output/README.md
+# Monaco: fetched blobs and staged firmware, outputs, inputs
+/monaco/blobs/
+/monaco/overlay/lib/
+/monaco/overlay/usr/
+/monaco/input/*
+!/monaco/input/README.md
+/monaco/output/*
+!/monaco/output/README.md
