@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP-TEE on Qualcomm Eliza (Eliza / Eliza CQS EVK)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_rtd.css">
+</head>
+<body class="rtd" data-page="index">
+<main class="rtd-doc">
+
+  <a href="#contents" style="text-decoration:none;">
+    <div style="position:relative; max-width:960px; margin:14px 0 22px;">
+      <img src="img/eliza-banner.svg"
+           alt="Qualcomm Eliza CQS EVK (Eliza)"
+           style="width:100%; height:auto; display:block; border-radius:8px;">
+      <span style="position:absolute; left:3%; top:50%; transform:translateY(-50%);
+                   color:#fff; font-weight:700; line-height:1.15;
+                   font-size:clamp(20px, 3.2vw, 40px);
+                   text-shadow:0 2px 10px rgba(0,0,0,.6);">Open Boot Firmware<br>
+        <span style="font-weight:400; font-size:.5em; line-height:1.2;">Eliza CQS EVK &middot; Eliza</span></span>
+    </div>
+  </a>
+
+  <h1 id="top">OP-TEE on Qualcomm Eliza</h1>
+  <p>
+    A build system for OP-TEE on the <strong>Qualcomm Eliza CQS EVK</strong>, a development
+    board for the Qualcomm <strong>Eliza</strong> SoC, to enable TZ open
+    firmware development.
+  </p>
+  <p>
+    Eliza has five Cortex-A720 and three Cortex-A520 CPUs, an Adreno GPU, the iris video codec and the Hexagon ADSP and CDSP. On the Eliza CQS EVK, XBL and
+    the rest of the boot firmware are the stock images from the Eliza boot binaries 00017
+    (flash-bootimage writes them along with the build); everything after XBL is
+    built from source: TF-A BL2 and BL31, OP-TEE OS, U-Boot, and Linux at EL2
+    with KVM, with a Buildroot initramfs inside a Unified Kernel Image. Linux
+    starts the ADSP and CDSP through the OP-TEE PAS service. The EVK boots from eMMC; U-Boot loads the UKI from the ESP there. With TF-A in place of the Qualcomm TZ, Linux loads the QUPv3 firmware (<code>qcom/eliza/qupv3fw.elf</code> from linux-firmware) into its serial engines, which also sets up the QUP wrappers the ADSP shares, and maps the stream of the iris firmware in the SMMU, which the Qualcomm hypervisor maps when Linux runs at EL1 (<code>eliza/dts/eliza-el2-iris.dtso</code>).
+  </p>
+
+  <div class="rtd-note">
+    <strong>Note:</strong> This is an active development build system; interfaces,
+    manifest revisions, and flash procedures may change.
+    When this documentation and <code>eliza.mk</code> disagree, trust the makefile.
+  </div>
+
+  <h2 id="contents">Contents</h2>
+  <ul class="rtd-toctree">
+    <li><a href="why.html">Why this Build System?<span class="sub">Speed &middot; no Yocto &middot; centralized manifest</span></a></li>
+    <li><a href="firmware-replacement.html">The Firmware Replacement<span class="sub">What TF-A &middot; OP-TEE &middot; KVM &middot; U-Boot replace</span></a></li>
+    <li><a href="quick-start.html">Quick Start<span class="sub">repo init &middot; sync &middot; build &middot; sign &middot; flash</span></a></li>
+    <li><a href="eliza.html">Eliza: Deep Dive<span class="sub">the build system, slide by slide</span></a></li>
+  </ul>
+
+  <footer style="text-align:center; margin-top:2.5rem;">
+    <strong>Open Source Technical Team</strong><br>
+    <img src="img/qualcomm-logo.svg" alt="Qualcomm"
+         style="height:24px; width:auto; margin-top:12px; display:inline-block;">
+  </footer>
+
+</main>
+<script src="_rtd.js"></script>
+</body>
+</html>
