@@ -45,3 +45,10 @@ __pycache__/
 !/pakala/input/README.md
 /pakala/output/*
 !/pakala/output/README.md
+# Shikra: fetched blobs, staged firmware, outputs, inputs
+/shikra/blobs/
+/shikra/overlay/lib/
+/shikra/input/*
+!/shikra/input/README.md
+/shikra/output/*
+!/shikra/output/README.md
