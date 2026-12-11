@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP-TEE on Qualcomm Shikra (Shikra IQS EVK)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_rtd.css">
+</head>
+<body class="rtd" data-page="index">
+<main class="rtd-doc">
+
+  <a href="#contents" style="text-decoration:none;">
+    <div style="position:relative; max-width:960px; margin:14px 0 22px;">
+      <img src="img/shikra-banner.svg"
+           alt="Qualcomm Shikra IQS EVK (Shikra)"
+           style="width:100%; height:auto; display:block; border-radius:8px;">
+      <span style="position:absolute; left:3%; top:50%; transform:translateY(-50%);
+                   color:#fff; font-weight:700; line-height:1.15;
+                   font-size:clamp(20px, 3.2vw, 40px);
+                   text-shadow:0 2px 10px rgba(0,0,0,.6);">Open Boot Firmware<br>
+        <span style="font-weight:400; font-size:.5em; line-height:1.2;">Shikra IQS EVK &middot; Shikra</span></span>
+    </div>
+  </a>
+
+  <h1 id="top">OP-TEE on Qualcomm Shikra</h1>
+  <p>
+    A build system for OP-TEE on the <strong>Qualcomm Shikra IQS EVK</strong>, a development
+    board for the Qualcomm <strong>Shikra</strong> SoC, to enable TZ open
+    firmware development.
+  </p>
+  <p>
+    The Shikra IQS EVK boots from eMMC. A U-Boot SPL built here replaces XBL, trains
+    DDR and loads the rest of the boot chain from a FIT. Built from source: the SPL,
+    TF-A BL31 with the SPMC at EL3, OP-TEE OS as an FF-A secure partition, U-Boot, and
+    Linux at EL2 with KVM, with a Buildroot initramfs inside a Unified Kernel Image.
+    Proprietary: PBL in ROM and, from the Shikra boot binaries 00106, the PMIC and DDR
+    settings, QcLib and SHRM the SPL runs for DDR training, the RPM firmware in the
+    FIT and the QUP firmware; flash-bootimage also writes the stock images of the
+    other boot partitions. No image needs a QTI signature.
+  </p>
+
+  <div class="rtd-note">
+    <strong>Note:</strong> This is an active development build system; interfaces,
+    manifest revisions, and flash procedures may change.
+    When this documentation and <code>shikra.mk</code> disagree, trust the makefile.
+  </div>
+
+  <h2 id="contents">Contents</h2>
+  <ul class="rtd-toctree">
+    <li><a href="why.html">Why this Build System?<span class="sub">Speed &middot; no Yocto &middot; centralized manifest</span></a></li>
+    <li><a href="firmware-replacement.html">The Firmware Replacement<span class="sub">What the SPL &middot; TF-A &middot; OP-TEE &middot; KVM &middot; U-Boot replace</span></a></li>
+    <li><a href="quick-start.html">Quick Start<span class="sub">repo init &middot; sync &middot; build &middot; flash</span></a></li>
+    <li><a href="shikra.html">Shikra: Deep Dive<span class="sub">the build system, slide by slide</span></a></li>
+  </ul>
+
+  <footer style="text-align:center; margin-top:2.5rem;">
+    <strong>Open Source Technical Team</strong><br>
+    <img src="img/qualcomm-logo.svg" alt="Qualcomm"
+         style="height:24px; width:auto; margin-top:12px; display:inline-block;">
+  </footer>
+
+</main>
+<script src="_rtd.js"></script>
+</body>
+</html>
