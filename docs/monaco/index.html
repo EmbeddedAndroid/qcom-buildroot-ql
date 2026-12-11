@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP-TEE on Qualcomm Monaco (QCS8275 / Arduino VENTUNO Q)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_rtd.css">
+</head>
+<body class="rtd" data-page="index">
+<main class="rtd-doc">
+
+  <a href="#contents" style="text-decoration:none;">
+    <div style="position:relative; max-width:960px; margin:14px 0 22px;">
+      <img src="img/monaco-banner.svg"
+           alt="Arduino VENTUNO Q (QCS8275)"
+           style="width:100%; height:auto; display:block; border-radius:8px;">
+      <span style="position:absolute; left:3%; top:50%; transform:translateY(-50%);
+                   color:#fff; font-weight:700; line-height:1.15;
+                   font-size:clamp(20px, 3.2vw, 40px);
+                   text-shadow:0 2px 10px rgba(0,0,0,.6);">Open Boot Firmware<br>
+        <span style="font-weight:400; font-size:.5em; line-height:1.2;">Arduino VENTUNO Q &middot; QCS8275 (QCS8300 family)</span></span>
+    </div>
+  </a>
+
+  <h1 id="top">OP-TEE on Qualcomm Monaco</h1>
+  <p>
+    A build system for OP-TEE on the <strong>Arduino VENTUNO Q</strong>, a development
+    board for the Qualcomm <strong>QCS8275 (QCS8300 family)</strong> SoC, to enable TZ open
+    firmware development.
+  </p>
+  <p>
+    The QCS8275 runs 4 Cortex-A78C and 4 Cortex-A55 cores (8 CPUs), an Adreno 623 (with its GMU) GPU and the Hexagon ADSP, CDSP and GPDSP. On the Arduino VENTUNO Q, XBL and
+    the rest of the boot firmware stay as the board has them (the build
+    writes only the tz, uefi and efi partitions); everything after XBL is
+    built from source: TF-A BL2 and BL31, OP-TEE OS, U-Boot, and Linux at EL2
+    with KVM, with a Buildroot initramfs inside a Unified Kernel Image. Linux
+    starts the ADSP, CDSP and GPDSP through the OP-TEE PAS service. U-Boot moves the boot to the first Cortex-A55 before it starts Linux: the Cortex-A78C cores have pointer authentication and the Cortex-A55 cores do not, and Linux refuses secondary CPUs that lack a feature its boot CPU has, so it boots on a Cortex-A55.
+  </p>
+
+  <div class="rtd-note">
+    <strong>Note:</strong> This is an active development build system; interfaces,
+    manifest revisions, and flash procedures may change.
+    When this documentation and <code>monaco.mk</code> disagree, trust the makefile.
+  </div>
+
+  <h2 id="contents">Contents</h2>
+  <ul class="rtd-toctree">
+    <li><a href="why.html">Why this Build System?<span class="sub">Speed &middot; no Yocto &middot; centralized manifest</span></a></li>
+    <li><a href="firmware-replacement.html">The Firmware Replacement<span class="sub">What TF-A &middot; OP-TEE &middot; KVM &middot; U-Boot replace</span></a></li>
+    <li><a href="quick-start.html">Quick Start<span class="sub">repo init &middot; sync &middot; build &middot; sign &middot; flash</span></a></li>
+    <li><a href="monaco.html">Monaco: Deep Dive<span class="sub">the build system, slide by slide</span></a></li>
+  </ul>
+
+  <footer style="text-align:center; margin-top:2.5rem;">
+    <strong>Open Source Technical Team</strong><br>
+    <img src="img/qualcomm-logo.svg" alt="Qualcomm"
+         style="height:24px; width:auto; margin-top:12px; display:inline-block;">
+  </footer>
+
+</main>
+<script src="_rtd.js"></script>
+</body>
+</html>
