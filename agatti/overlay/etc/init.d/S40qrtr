@@ -1,0 +1,33 @@
+#!/bin/sh
+#
+# S40qrtr - start the Qualcomm IPC Router name service (qrtr-ns).
+#
+# Busybox init never runs the systemd unit of the qrtr package. Kept for
+# kernels without the in-kernel name service; where the kernel runs one,
+# qrtr-ns reports it and goes dormant.
+#
+
+QRTR_NS=$(command -v qrtr-ns 2>/dev/null)
+
+case "$1" in
+    start)
+        if [ -n "$QRTR_NS" ]; then
+            echo "Starting qrtr-ns..."
+            "$QRTR_NS" -f &
+        else
+            echo "qrtr-ns not installed, skipping"
+        fi
+        ;;
+    stop)
+        kill $(pidof qrtr-ns) 2>/dev/null
+        ;;
+    restart)
+        "$0" stop
+        sleep 1
+        "$0" start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+        ;;
+esac

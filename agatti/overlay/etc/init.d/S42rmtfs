@@ -1,0 +1,32 @@
+#!/bin/sh
+#
+# S42rmtfs - Qualcomm Remote Filesystem service: serves the modem's EFS
+# from the modemst1, modemst2 and fsg eMMC partitions over QRTR. "-r -P -s":
+# keep the modem's writes in RAM, use the partitions (by-partlabel via udev),
+# and start and stop the modem through its remoteproc.
+#
+
+RMTFS=$(command -v rmtfs 2>/dev/null)
+
+case "$1" in
+    start)
+        if [ -n "$RMTFS" ]; then
+            echo "Starting rmtfs..."
+            "$RMTFS" -r -P -s &
+        else
+            echo "rmtfs not installed, skipping"
+        fi
+        ;;
+    stop)
+        kill $(pidof rmtfs) 2>/dev/null
+        ;;
+    restart)
+        "$0" stop
+        sleep 1
+        "$0" start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+        ;;
+esac

@@ -1,0 +1,26 @@
+# Test plan of 'make flash-lava-test' (qcom/lava/flash-lava-test.py):
+# <name> <test definition in the test-definitions repository> [PARAM=value ...]
+#
+# The suites are split over four plans (test-plan, test-plan-optee,
+# test-plan-connectivity, test-plan-media) because of the 2 GB UNO Q. The
+# job clones the repository of every entry into the initramfs (25 MiB for
+# test-definitions, 1.3 MiB for qcom-linux-testkit, compressed) on top of
+# the 106 MiB image. On the 2 GB board the EFI stub can only place an
+# initramfs of up to about 150 MiB whatever slot KASLR picks for the
+# kernel: U-Boot keeps 442 MiB for its load addresses, the UKI and the
+# stub's own copy of the initramfs take the rest. One plan with every
+# suite (230 MiB) fails to load its initramfs when the kernel takes the
+# only region large enough for it.
+# Each plan therefore takes one test-definitions entry.
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git 11dea947507c5c00865ac74647abbdf74e0d1f74
+boot-handoff     automated/linux/boot-handoff/boot-handoff.yaml BOOT_CPU=0x0 CPUS=4 EXCEPTION_LEVEL=EL2 KVM=nvhe TEE=optee
+probe-failures   testkit:Runner/suites/Kernel/Baseport/Probe_Failure_Check/Probe_Failure_Check.yaml
+remoteproc       testkit:Runner/suites/Kernel/Baseport/remoteproc/remoteproc.yaml
+adsp-remoteproc  testkit:Runner/suites/Kernel/Baseport/adsp_remoteproc/adsp_remoteproc.yaml
+tqftp            testkit:Runner/suites/Kernel/Baseport/TQFTP_Validation/TQFTP_Validation.yaml
+rmtfs            testkit:Runner/suites/Kernel/Baseport/Storage/RMTFS_Validation/RMTFS_Validation.yaml
+emmc             testkit:Runner/suites/Kernel/Baseport/Storage/eMMC_Validation/eMMC_Validation.yaml
+hotplug          testkit:Runner/suites/Kernel/Baseport/hotplug/hotplug.yaml
+thermal          testkit:Runner/suites/Kernel/Baseport/Thermal_Validation/Thermal_Validation.yaml
+watchdog         testkit:Runner/suites/Kernel/Baseport/watchdog/watchdog.yaml
+rng              testkit:Runner/suites/Kernel/Baseport/qcom_hwrng/qcom_hwrng.yaml

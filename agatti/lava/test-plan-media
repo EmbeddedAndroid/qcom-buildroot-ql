@@ -1,0 +1,7 @@
+# Test plan of 'make flash-lava-test LAVA_TEST_PLAN=$PWD/agatti/lava/test-plan-media'
+# (qcom/lava/flash-lava-test.py): Venus and the audio card.
+# Keep the initramfs of every plan under 150 MiB so it boots on the 2 GB
+# UNO Q; see the comment in test-plan.
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git 11dea947507c5c00865ac74647abbdf74e0d1f74
+v4l2             automated/linux/v4l2/v4l2-compliance.yaml VIDEO_DEVICE=/dev/video0
+audio-card       testkit:Runner/suites/Multimedia/Audio/Audio_Card_Registration/Audio_Card_Registration.yaml

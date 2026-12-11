@@ -45,3 +45,10 @@ __pycache__/
 !/pakala/input/README.md
 /pakala/output/*
 !/pakala/output/README.md
+# Agatti: fetched blobs and staged firmware, outputs, inputs
+/agatti/blobs/
+/agatti/overlay/lib/
+/agatti/input/*
+!/agatti/input/README.md
+/agatti/output/*
+!/agatti/output/README.md
