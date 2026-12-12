@@ -62,6 +62,10 @@ initramfs, UKI stub and, where the board has one, `bootaa64.efi`;
 `flash-lava-test-package` packs them),
 and a `postprocess` container rebuilds the UKI with the overlay appended to
 the initramfs, writes `efi.bin` into a copy of the tarball and flashes that.
+LAVA clones the repository once per test definition into the overlay, so
+the definitions ask for the clones without their git history, which no test
+reads; the UKI has to fit both the efi partition and the memory U-Boot
+loads it into.
 The ESP gets 4096-byte sectors, the UFS block size; a board that boots from
 eMMC passes `--efi-sector-size 512` in `LAVA_TEST_JOB_ARGS`.
 The rebuild runs in the Docker Official Ubuntu 24.04 image pulled through
