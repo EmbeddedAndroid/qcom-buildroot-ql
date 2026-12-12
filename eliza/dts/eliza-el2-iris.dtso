@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Stream of the iris core's own firmware fetches, which Gunyah maps when
+ * Linux runs at EL1. eliza-el2.dtso does not describe it, so at EL2 the
+ * SMMU blocks it and the firmware never boots.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&iris {
+	video-firmware {
+		iommus = <&apps_smmu 0x1942 0x0>;
+	};
+};

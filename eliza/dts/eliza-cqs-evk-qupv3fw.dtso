@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * The Eliza MTP DT names the QUPv3 firmware on both wrappers; the CQS EVK
+ * DT does not, so with TF-A in place of the Qualcomm TZ nothing loads it
+ * into the serial engines the EVK and the ADSP use.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&qupv3_1 {
+	firmware-name = "qcom/eliza/qupv3fw.elf";
+};
+
+&qupv3_2 {
+	firmware-name = "qcom/eliza/qupv3fw.elf";
+};

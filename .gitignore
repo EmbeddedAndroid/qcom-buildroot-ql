@@ -45,3 +45,11 @@ __pycache__/
 !/pakala/input/README.md
 /pakala/output/*
 !/pakala/output/README.md
+# Eliza: fetched blobs and staged firmware, outputs, inputs
+/eliza/blobs/
+/eliza/overlay/lib/
+/eliza/overlay/usr/
+/eliza/input/*
+!/eliza/input/README.md
+/eliza/output/*
+!/eliza/output/README.md

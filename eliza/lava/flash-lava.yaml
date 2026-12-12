@@ -1,0 +1,55 @@
+# LAVA flash job: loader + kernel (flash-lava)
+#
+# Companion to `make flash-lava`, which packages the combined loader + kernel
+# payload into eliza/output/eliza-flash.qcomflash.tar.gz (GPT + boot partitions; no
+# rootfs.img, see the flash-lava target in eliza.mk). This job flashes that
+# tarball to a remote eliza-evk-emmc board via LAVA instead of running qdl over
+# local USB, then boots it to the Buildroot shell: the rootfs is the
+# initramfs inside the UKI, so the board needs nothing else on its disk.
+#
+# path: is NOT set: `make flash-lava` builds a FLAT tarball (files at the
+# root), so qdl runs from the tarball root.
+#
+# Submit + monitor: see README.md in this directory. <ARTIFACT_URL> and
+# <ARTIFACT_TOKEN> are placeholders that eliza/lava/submit.sh fills in after
+# uploading the tarball.
+
+device_type: eliza-evk-emmc
+job_name: eliza-flash-lava
+priority: medium
+# personal: the deploy URL carries the artifact token inline.
+visibility: personal
+timeouts:
+  job:
+    minutes: 40
+  connection:
+    minutes: 5
+actions:
+- deploy:
+    to: qdl
+    qcomflash:
+      url: <ARTIFACT_URL>
+      headers:
+        Authorization: <ARTIFACT_TOKEN>
+    timeout:
+      minutes: 25
+- boot:
+    method: qdl
+    firehose_program: xbl_s_devprg_ns.melf
+    # Loader (GPT and boot chain) + kernel (efi partition only): the same
+    # writes as flash-bootimage + flash-uki together. Neither has the dtb.bin
+    # or rootfs.img entries (the DTB and the rootfs are in uki.efi).
+    rawprogram: rawprogram0-bootimage.xml rawprogram0-only-kernel.xml
+    patch: patch0.xml
+    storage: emmc
+    timeout:
+      minutes: 15
+- boot:
+    method: minimal
+    auto_login:
+      login_prompt: 'buildroot login:'
+      username: root
+    prompts:
+    - '\n# '
+    timeout:
+      minutes: 15
