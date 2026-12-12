@@ -1,0 +1,30 @@
+# Test plan of 'make flash-lava-test' (qcom/lava/flash-lava-test.py):
+# <name> <test definition in the test-definitions repository> [PARAM=value ...]
+# <name> <alias>:<path> [PARAM=value ...] for a repository defined by
+# 'repo <alias> <url> <branch or commit>'
+# Left out: suspend-idle. On the pinned kernel the console UART interrupt
+# storms in s2idle (qcom_geni_serial_isr returns IRQ_NONE for a suspended
+# port without clearing it), Linux disables it and the console is dead
+# after the first resume.
+repo testkit https://github.com/qualcomm-linux/qcom-linux-testkit.git 11dea947507c5c00865ac74647abbdf74e0d1f74
+boot-handoff     automated/linux/boot-handoff/boot-handoff.yaml
+remoteproc-smoke automated/linux/remoteproc-smoke/remoteproc-smoke.yaml DEVICE="adsp cdsp"
+fastrpc          automated/linux/fastrpc/fastrpc.yaml TESTS="adsp:adsp:0:0 cdsp:cdsp:3:0"
+cpufreq-policy   automated/linux/cpufreq-policy/cpufreq-policy.yaml
+tk-probe-failures testkit:Runner/suites/Kernel/Baseport/Probe_Failure_Check/Probe_Failure_Check.yaml
+tk-thermal       testkit:Runner/suites/Kernel/Baseport/Thermal_Validation/Thermal_Validation.yaml
+tk-watchdog      testkit:Runner/suites/Kernel/Baseport/watchdog/watchdog.yaml
+tk-rtc           testkit:Runner/suites/Kernel/Baseport/RTC_Validation/RTC_Validation.yaml
+tk-pcie          testkit:Runner/suites/Kernel/Baseport/PCIe/PCIe.yaml
+usb-smoke        automated/linux/usb-smoke/usb-smoke-test.yaml
+tk-eth-inventory testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Inventory_Validation/Ethernet_Inventory_Validation.yaml
+tk-eth-capability testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Capability_Validation/Ethernet_Capability_Validation.yaml
+tk-eth-basic     testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Basic_Validation/Ethernet_Basic_Validation.yaml
+tk-eth-statistics testkit:Runner/suites/Connectivity/Ethernet/Ethernet_Statistics_Validation/Ethernet_Statistics_Validation.yaml
+wlan-smoke       automated/linux/wlan-smoke/wlan-smoke.yaml BOOT=disabled
+tk-wifi-firmware testkit:Runner/suites/Connectivity/WiFi/WiFi_Firmware_Driver/WiFi_Firmware_Driver.yaml
+tk-bt-firmware   testkit:Runner/suites/Connectivity/Bluetooth/BT_FW_KMD_Service/BT_FW_KMD_Service.yaml
+gpu-render       automated/linux/gpu-render/gpu-render.yaml
+video-codec      automated/linux/video-codec/video-codec.yaml DEVICE=aa00000.video-codec DRIVER=qcom-iris FIRMWARE=/lib/firmware/qcom/vpu/vpu33_p2_s7.mbn PAS=true
+alsa-smoke       automated/linux/alsa-smoke/alsa-smoke.yaml SKIP_INSTALL=True
+optee-xtest      automated/linux/optee/optee-xtest.yaml TEST_LEVEL=0 TEST_SUITE=regression
