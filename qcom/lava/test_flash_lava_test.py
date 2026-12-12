@@ -102,7 +102,8 @@ class JobTest(Base):
         self.assertEqual(login["prompts"], ["\\n# "])
         d = j["actions"][4]["test"]["definitions"][0]
         self.assertEqual(d, {"name": "t", "from": "git", "repository": "https://example.org/td.git",
-                             "branch": "b", "path": "automated/t.yaml", "parameters": {"K": "v"}})
+                             "branch": "b", "path": "automated/t.yaml", "history": False,
+                             "parameters": {"K": "v"}})
 
     def test_repo_definitions(self):
         sha = "0123456789abcdef0123456789abcdef01234567"
@@ -111,11 +112,17 @@ class JobTest(Base):
                                         "a a.yaml\nb tk:b.yaml\nc br:c.yaml\n" % sha))
         d = j["actions"][4]["test"]["definitions"]
         self.assertEqual(d[0], {"name": "a", "from": "git", "repository": "https://example.org/td.git",
-                                "branch": "b", "path": "a.yaml"})
+                                "branch": "b", "path": "a.yaml", "history": False})
         self.assertEqual(d[1], {"name": "b", "from": "git", "repository": "https://example.org/tk.git",
-                                "revision": sha, "path": "b.yaml"})
+                                "revision": sha, "path": "b.yaml", "history": False})
         self.assertEqual(d[2], {"name": "c", "from": "git", "repository": "https://example.org/br.git",
-                                "branch": "dev", "path": "c.yaml"})
+                                "branch": "dev", "path": "c.yaml", "history": False})
+
+    def test_no_history(self):
+        # The clones go into the initramfs; their .git would only add size.
+        text, _ = self.initramfs(self.plan("repo tk https://example.org/tk.git main\n"
+                                           "a a.yaml\nb tk:b.yaml\n"))
+        self.assertEqual(len(re.findall(r"^ +history: false$", text, re.M)), 2)
 
     def test_postprocess_image(self):
         _, j = self.initramfs(self.plan("t t.yaml\n"))

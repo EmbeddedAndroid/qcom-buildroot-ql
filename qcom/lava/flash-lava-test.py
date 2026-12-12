@@ -90,6 +90,7 @@ def definitions(a, tests):
         d = {"name": name, "from": "git", "repository": url}
         d["revision" if re.match(r"^[0-9a-f]{40}$", rev) else "branch"] = rev
         d["path"] = path
+        d["history"] = False
         if params:
             d["parameters"] = params
         out.append(d)
