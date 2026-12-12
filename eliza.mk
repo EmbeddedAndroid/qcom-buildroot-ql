@@ -140,6 +140,11 @@ TF_A_PATH    ?= $(ROOT)/arm-trusted-firmware
 U-BOOT_PATH  ?= $(ROOT)/u-boot
 LINUX_PATH   ?= $(ROOT)/linux
 
+# Mesa 25.2.8 from the GPU test patches has no Adreno 722 entry;
+# eliza/buildroot-patches adds it on top of them.
+QCOM_TEST_GPU_BR_PATCHES = $(sort $(wildcard $(CURDIR)/qcom/test/gpu/buildroot-patches/*.patch)) \
+			   $(sort $(wildcard $(CURDIR)/eliza/buildroot-patches/*.patch))
+
 include common.mk
 include toolchain.mk
 include qcom/test.mk
