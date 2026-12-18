@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dTPM + DRTM with Gunyah: OP-TEE on Qualcomm Lemans</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_rtd.css">
+<style>
+  /* Component styles ported from the dTPM page and mapped
+     onto the RTD theme palette. */
+  .drtm {
+    --surface:#f6f7f9; --surface2:#eef0f4; --text:#404040; --muted:#5c636e;
+    --border:#e1e4e5; --accent:#2980b9; --accent-soft:#e7f2fa;
+    --good:#1a7f4b; --good-soft:#e3f3ea; --bad:#c0392b; --bad-soft:#fbe9e7;
+    --warn:#b7791f; --warn-soft:#fff3dc;
+    --mono:'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  .drtm .lede { color: var(--muted); font-size: 1.02rem; margin: .2rem 0 1.1rem; }
+  .drtm .fig { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin: 20px 0; }
+  .drtm .fig figcaption { color: var(--muted); font-size: .85rem; margin-top: 12px; text-align: center; }
+  .drtm .fig svg { display: block; width: 100%; height: auto; }
+  .drtm .tbl-scroll { overflow-x: auto; }
+  .drtm table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: .9rem; }
+  .drtm th, .drtm td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .drtm th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--surface); }
+  .drtm tbody tr:hover { background: var(--surface); }
+  .drtm td code { white-space: nowrap; }
+  .drtm .callout { border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px; padding: 14px 18px; margin: 18px 0; background: var(--surface); }
+  .drtm .callout .ct { font-weight: 650; margin-bottom: 4px; display: block; }
+  .drtm .callout.key { border-left-color: var(--accent); background: var(--accent-soft); }
+  .drtm .callout.good { border-left-color: var(--good); background: var(--good-soft); }
+  .drtm .callout.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .drtm .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .drtm .mono-val { font-family: var(--mono); font-weight: 650; }
+  .drtm .tag { font-family: var(--mono); font-size: .76rem; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--border); white-space: nowrap; }
+  .drtm .tag.g { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .drtm .tag.b { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .drtm .grid2 { display: grid; gap: 16px; }
+  @media (min-width: 680px) { .drtm .grid2 { grid-template-columns: 1fr 1fr; } }
+  .drtm .steps { counter-reset: step; list-style: none; padding: 0; margin: 18px 0; }
+  .drtm .steps li { position: relative; padding: 2px 0 16px 46px; border-left: 2px solid var(--border); margin-left: 16px; }
+  .drtm .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: -17px; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+  .drtm .steps li:last-child { border-left-color: transparent; }
+  .drtm .steps li h4 { margin: 2px 0 4px; font-size: 1rem; }
+  .drtm .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; background: #fff; }
+  .drtm .card h3 { margin-top: 2px; }
+  .drtm .pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: .08em .5em; border-radius: 10px; border: 1px solid; vertical-align: middle; }
+  .drtm .p-meas { color: #1d4ed8; border-color: #1d4ed8; background: #eef3ff; }
+  .drtm .p-valid { color: #9a560f; border-color: #c2721a; background: #fdf3e6; }
+  .drtm .p-tpm { color: #1f7a50; border-color: #2e9e6b; background: #eaf6ef; }
+  .drtm .legend { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
+  .drtm .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .drtm .legend i { width: 26px; height: 0; border-top-width: 3px; border-top-style: solid; display: inline-block; }
+  .drtm .legend i.sq { width: 14px; height: 14px; border: 0; border-radius: 3px; }
+</style>
+</head>
+<body class="rtd" data-page="drtm">
+<main class="rtd-doc">
+
+  <div class="rtd-breadcrumb">
+    <a href="index.html">OP-TEE on Qualcomm Lemans</a>
+    <span class="sep">›</span>
+    <a href="index.html#dev-branches">Development Branches</a>
+    <span class="sep">›</span>
+    dTPM + DRTM (Gunyah)
+  </div>
+
+  <div class="drtm">
+
+  <h1>dTPM + DRTM with Gunyah</h1>
+  <p class="lede">An OP-TEE-owned discrete TPM (ST33 on SPI), plus the pieces of an Arm DRTM (DEN0113) dynamic launch: TF-A BL31 as the dynamic configuration environment (DCE), the <a href="https://github.com/quic/gunyah-hypervisor">Gunyah hypervisor</a> as the dynamically launched measured environment (DLME), and OP-TEE as the S-EL1 SPMC that owns the TPM and reaches the Linux VM Gunyah starts over FF-A only. It is the <a href="devel_lemans_security_dtpm_drtm.html">dTPM + DRTM with Xen</a> boot with Gunyah in Xen's place: the firmware, U-Boot, the launch and PCR&nbsp;17/18 are the same; Gunyah measures Linux into PCR&nbsp;19 as Xen measures dom0.</p>
+
+  <div class="rtd-note">
+    <strong>Branch:</strong> <code>features/lemans/security/dtpm-drtm-gunyah</code> of
+    <a href="https://github.com/qualcomm-linux/qcom-buildroot/tree/features/lemans/security/dtpm-drtm-gunyah">qcom-buildroot</a>,
+    the development branch. Its <code>manifests/lemans.xml</code> pins every
+    project to a tested commit (the <code>features/lemans/drtm</code> branch of Linux, TF-A, OP-TEE, U-Boot and the
+    test definitions, and the Gunyah trees from <code>develop</code> on <a href="https://github.com/ldts">github.com/ldts</a>), except <code>build/</code>, which follows this branch, and <code>lemans.mk</code> builds the FF-A firmware, BL31 with
+    the DRTM service and the Gunyah DLME launched by default. The branch's <code>lemans/gunyah/README.md</code> is the reference for the Gunyah side.
+  </div>
+
+  <h2 id="building">Building it</h2>
+  <p>The <a href="quick-start.html">Quick Start</a>, <strong>DRTM + Gunyah</strong> tab. <code>GUNYAH=y</code> and <code>DRTM=y</code> are the defaults here; <code>GUNYAH=n XEN=y</code> launches Xen instead, from the same firmware. <code>LOCALVERSION=-mybuild-001</code> on the <code>make</code> lines adds a fingerprint every stage prints at boot; <code>make flash-bootimage</code> then <code>make flash-uki</code> flash the board.</p>
+  <p><code>make all</code> (through <code>uki</code>) runs the Gunyah steps after the kernel and the rootfs:</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Target</th><th>Does</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><td><code>gunyah-toolchain</code></td><td>Runs <code>lemans/gunyah/build-toolchain.sh</code>, which builds what is missing (<code>gunyah</code> runs it first).</td><td><code>toolchains/gunyah/{llvm,sysroot,venv}</code></td></tr>
+      <tr><td><code>gunyah</code></td><td>Builds the hypervisor (<code>platform=lemans featureset=gunyah-baseline quality=$(GUNYAH_QUALITY)</code>), the resource manager and the C runtime out of tree, and packages them.</td><td><code>out/gunyah/hypvm.bin</code></td></tr>
+      <tr><td><code>dlme</code></td><td>Packs <code>dlme.img</code> with <code>lemans/dlme/mkdlme-gunyah.py</code>, copies it to <code>efi.bin</code>, and predicts the PCRs with <code>lemans/dlme/dlme-pcr.py</code>.</td><td><code>lemans/output/dlme.img</code>, <code>lemans/output/dlme-pcr.txt</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout key"><span class="ct">Gunyah's toolchain</span>Gunyah is built with LLVM, not with the GCC of <code>make toolchains</code>. <code>build-toolchain.sh</code> follows gunyah-support-scripts but takes the LLVM release binaries (<code>LLVM_VERSION</code>, default 22.1.0) instead of building LLVM, and adds a musl v1.1.24 libc (built with the aarch64 GCC), the aarch64 compiler-rt builtins, a sysroot with libfdt v1.6.1 and the QCBOR v1.2 decoder patched for Gunyah, and a Python venv with lark-parser, CT3 and pyelftools (rebuilt when these pins change). The first build downloads and builds it into <code>toolchains/gunyah</code> (about 12&nbsp;GB). Host tools: <code>cmake</code>, <code>ninja</code>, <code>curl</code>, <code>python3-venv</code>, <code>dtc</code> and <code>fdtput</code>.</div>
+  <p><code>GUNYAH_QUALITY=debug</code> (the default) keeps Gunyah's log on the UART. <code>GUNYAH_PATH</code>, <code>GUNYAH_RM_PATH</code>, <code>GUNYAH_CRT_PATH</code> and <code>GUNYAH_SUPPORT_PATH</code> override the tree paths. <code>GUNYAH=n XEN=n DRTM=n</code> gives back the plain OP-TEE dTPM boot; this branch's U-Boot boots only through the DRTM launch, so such a build stops at the U-Boot prompt; boot it with <code>run do_boot</code>.</p>
+
+  <h2 id="trees">Trees</h2>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Project</th><th>Branch</th><th>What it carries</th></tr></thead>
+    <tbody>
+      <tr><td><strong>arm-trusted-firmware</strong></td><td><a href="https://github.com/EmbeddedAndroid/arm-trusted-firmware/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>The SPMC manifest built into BL31 (U-Boot SPL replaces BL2, so nothing else passes it); the QTI DRTM platform port; DMA protection for the SMMU-500 instances (an SMMUv2 abort-all helper next to the SMMUv3 one).</td></tr>
+      <tr><td><strong>optee_os</strong></td><td><a href="https://github.com/EmbeddedAndroid/optee_os/tree/features/lemans/drtm-20261205">EmbeddedAndroid · features/lemans/drtm-20261205</a></td><td>The dTPM stack of <a href="https://github.com/OP-TEE/optee_os/pull/8155">OP-TEE/optee_os#8155</a> (TIS SPI driver and the dTPM mediator PTA), with locality 4 and the SPI hardening on top, the SPMC fixes from the Nord/Eliza Xen work, and <code>CFG_DT</code> forced for an embedded DT with an SPMC.</td></tr>
+      <tr><td><strong>gunyah/hyp</strong></td><td><a href="https://github.com/ldts/gunyah-hypervisor/tree/develop">ldts · develop</a></td><td>gunyah-hypervisor with the <code>soc_lemans</code> platform: the 8-bank DDR map, GIC-600 with ITS, the polled GENI debug UART, the SoC TRNG for the boot seed, the carve-out at 0x180000000, the pass-through of the HLOS's SiP (Qualcomm SCM) and FF-A calls and of its system resets, a <code>cortex-a78ae</code> arch config for the Lemans cores, and the PCR&nbsp;19 measurement of the HLOS.</td></tr>
+      <tr><td><strong>gunyah/resource-manager</strong></td><td><a href="https://github.com/ldts/gunyah-resource-manager/tree/develop">ldts · develop</a></td><td>gunyah-resource-manager with the <code>lemans</code> platform: a polled GENI UART for its console, all the free RAM less the carve-out given to the HLOS identity mapped, and room for the Lemans HLOS device tree, far larger than the default.</td></tr>
+      <tr><td><strong>gunyah/musl-c-runtime</strong>, <strong>gunyah/support-scripts</strong></td><td><a href="https://github.com/ldts/gunyah-c-runtime/tree/develop">ldts · develop</a>, <a href="https://github.com/ldts/gunyah-support-scripts/tree/develop">ldts · develop</a></td><td>As released: the resource manager's C runtime, and the toolchain recipe whose QCBOR patch <code>build-toolchain.sh</code> applies.</td></tr>
+      <tr><td><strong>linux</strong></td><td><a href="https://github.com/EmbeddedAndroid/linux/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>The dTPM kernel of <code>buildroot/lemans/dtpm</code> (the OP-TEE TPM transport core and discrete TPM driver, <a href="https://lore.kernel.org/all/20261110141923.3100770-1-jorge.ramirez@oss.qualcomm.com">v2 on linux-integrity</a>) plus the OP-TEE firmware node and the TIS locality support. The same kernel is Xen's dom0 and Gunyah's HLOS.</td></tr>
+      <tr><td><strong>test-definitions</strong></td><td><a href="https://github.com/EmbeddedAndroid/test-definitions/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>The tpm2 tests (and the Xen tests of the Xen branch). Not built; the Gunyah LAVA job reads the PCRs itself.</td></tr>
+      <tr><td><strong>u-boot</strong></td><td><a href="https://github.com/EmbeddedAndroid/u-boot/tree/features/lemans/drtm">EmbeddedAndroid · features/lemans/drtm</a></td><td>qcom-next plus the <code>drtm</code> command (<code>doc/usage/cmd/drtm.rst</code>), and a lemans default environment whose boot command is the DRTM launch (see <a href="#launch">below</a>).</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="refs">Where this lives in the trees</h3>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Concern</th><th>Tree</th><th>Path / symbol</th></tr></thead>
+<tbody>
+<tr><td>DRTM service + PCR 17/18 hooks</td><td>arm-trusted-firmware</td><td><code>plat_drtm_tpm_dl_event()</code>, <code>plat_drtm_tpm_extend()</code>; QTI DRTM + firewall under <code>plat/qti</code> (<code>DRTM_SUPPORT=1</code>, <code>QTI_SECURE_DTPM</code>)</td></tr>
+<tr><td>D-RTM measurement endpoint (0x8100)</td><td>optee_os</td><td><code>core/arch/arm/lsp/lsp_tpm2_drtm.c</code>, <code>core/arch/arm/include/tpm2_drtm_lsp.h</code></td></tr>
+<tr><td>SPI TPM driver + NS mediator</td><td>optee_os</td><td><code>core/drivers/tpm2/tpm2_spi.c</code>, <code>core/pta/dtpm_mediator.c</code>, <code>core/arch/arm/plat-qcom/hoya/lemans/target.mk</code></td></tr>
+<tr><td><code>drtm</code> command</td><td>u-boot</td><td><code>cmd/drtm.c</code>; <code>doc/usage/cmd/drtm.rst</code>; lemans default bootcmd</td></tr>
+<tr><td>DLME PCR 19 measurement</td><td>gunyah/hyp</td><td><code>hyp/platform/soc_lemans/src/drtm.c</code>, <code>soc_lemans_drtm_measure_hlos()</code></td></tr>
+<tr><td>HLOS memory, devices, SErrors</td><td>gunyah/hyp, gunyah/resource-manager</td><td><code>hyp/platform/soc_lemans/src/{boot,memory_layout}.c</code>; <code>config/platform/lemans.conf</code> in both</td></tr>
+<tr><td>DLME image and expected PCRs</td><td>build</td><td><code>lemans/dlme/mkdlme-gunyah.py</code>, <code>lemans/dlme/dlme-pcr.py</code>, <code>lemans/gunyah/</code></td></tr>
+<tr><td>Normal-world TPM driver</td><td>linux</td><td><code>tpm_optee</code> core + discrete-TPM driver; lemans-evk DTS pin reservation</td></tr>
+</tbody>
+</table>
+</div>
+  <p>Compiled from the trees at ATF <code>6f3827d76</code>, OP-TEE <code>6dfd92fec</code>, U-Boot <code>bcb173bae4a</code>, Linux <code>88b52b9a7</code>, gunyah-hypervisor <code>326d64c81</code> and gunyah-resource-manager <code>4060f3dde</code>.</p>
+
+<h2 id="summary">Summary: what this is and how it is meant to work</h2>
+<p>
+A <strong>Trusted Platform Module (TPM)</strong> is a small security chip that keeps a set of
+<strong>Platform Configuration Registers (PCRs)</strong>. A PCR cannot be written directly; it can only be
+<em>extended</em>: the chip replaces its value with the hash of (old value ‖ new data). Because the result depends
+on every value ever folded in and their order, the final number is a tamper-evident fingerprint of a sequence of
+events. Writing such a fingerprint is called <strong>measuring</strong>.
+</p>
+<p>
+<strong>Dynamic Root of Trust for Measurement (DRTM)</strong> (the Arm specification <em>DEN0113</em>) lets the
+system start a fresh, measured software environment <em>at any time after power-on</em>, without depending on the
+normal-world software that ran before it (the secure firmware that implements the launch stays trusted; see below). (The older model, <strong>Static Root of Trust for Measurement</strong>, measures everything from
+the first instruction out of reset; DRTM instead creates a brand-new root part-way through the boot.) It is built
+for launching something like a hypervisor so that its exact contents are recorded in the TPM, independently of the
+bootloader that asked for the launch.
+</p>
+
+<h3>The two roles: the DCE and the DLME</h3>
+<p>
+A dynamic launch has two named actors:
+</p>
+<ul>
+<li><strong>DCE: Dynamic Configuration Environment.</strong> The trusted firmware that <em>performs</em> the launch.
+  It runs at the highest privilege level (on Arm, <strong>Exception Level 3 (EL3)</strong>, the secure-monitor level).
+  The DCE blocks device memory access (DMA), measures the thing being launched into the TPM, and only then jumps into
+  it. On Lemans the DCE is <strong>Trusted Firmware-A (TF-A)</strong>'s EL3 runtime, <strong>BL31</strong>.</li>
+<li><strong>DLME: Dynamically Launched Measured Environment.</strong> The software that <em>gets</em> launched and
+  measured: the new root of trust's first occupant. It is expected to measure whatever <em>it</em> then starts
+  before handing off to less-trusted code. On this branch the DLME is the <strong>Gunyah</strong> hypervisor, running at
+  <strong>Exception Level 2 (EL2)</strong>; the code it starts and measures is the <strong>HLOS</strong> (high-level OS),
+  a Linux kernel at <strong>Exception Level 1 (EL1)</strong> in the one VM Gunyah's resource manager creates. The HLOS plays
+  the part dom0 plays under Xen.</li>
+</ul>
+
+<h3>How a launch is supposed to work</h3>
+<ol>
+<li>The normal-world bootloader (<strong>U-Boot</strong>) asks the firmware for a dynamic launch of an image it has
+  loaded into memory. It cannot measure anything itself: it only makes the request.</li>
+<li>The <strong>DCE</strong> (BL31) takes over at EL3. It <strong>blocks device memory access (DMA)</strong> so a
+  peripheral cannot tamper with memory during the launch, then <strong>measures</strong> itself and the launched image
+  into the TPM.</li>
+<li>The DCE enters the <strong>DLME</strong> (Gunyah). From this point a fresh root of trust exists: the recorded
+  measurements describe the launched environment, no matter what normal-world software booted before it.</li>
+<li>The <strong>DLME</strong> measures what it is about to start (the HLOS kernel, its initial RAM filesystem, and its
+  command line) into the TPM, then gives up its special TPM access and runs that software.</li>
+<li>Afterwards, the TPM's registers hold a fingerprint of the whole launched chain. Comparing that fingerprint to a
+  known-good value (locally in the HLOS, or remotely by an <em>attestation</em> service) tells you whether the machine
+  booted exactly the software that was expected.</li>
+</ol>
+<div class="callout key"><span class="ct">Measurement, not verification</span>DRTM <em>records</em> what ran; it does not check a signature and
+refuse to run a bad image. The security comes entirely from step 5: comparing the recorded fingerprint against the
+expected one. If no one checks, a tampered environment still boots. Keep this distinction in mind throughout: on this
+page, <em>measure</em> = record a hash into the TPM, and <em>validate / check</em> almost always means a consistency
+check that can refuse or stop the launch, not signature verification.
+</div>
+<p>
+On Lemans one more fact shapes everything below: the TPM is a <strong>discrete chip on a serial bus that only the
+secure-world operating system, OP-TEE, is allowed to reach</strong>. So BL31 and Gunyah never touch the chip directly;
+they send their measurements to OP-TEE, which performs the actual TPM operations on their behalf. The rest of this
+page traces that path in detail.
+</p>
+
+<h3 id="whydrtm">What provides the security, and why conform to the spec at all</h3>
+<p>
+Where does the security of a dynamic launch come from? Not the specification. It comes from the launch
+<strong>mechanics</strong>, which reduce to two ideas:
+</p>
+<ul>
+<li><strong>A measurement the normal world cannot forge.</strong> The launched image is measured into the TPM at
+  <strong>locality 4</strong>. Locality 4 carries weight only because the platform reserves it: here the TPM bus is
+  made secure-only by the EL3 firewall and OP-TEE owns the chip, so a value recorded at locality 4 can only have been
+  written by the secure world's launch, not by any normal-world code. (Implementing locality 4 is a TPM-driver
+  capability: OP-TEE's discrete TPM driver does it here.)</li>
+<li><strong>Isolation, so that what was measured is what runs.</strong> Between hashing the image and executing it,
+  nothing may alter the image in memory or divert execution. Concretely that means non-secure device memory access
+  (DMA) blocked, the <em>other CPU cores held</em> so none can rewrite the image, and the measured region and launch
+  parameters kept out of normal-world reach until the launched environment takes over. Keeping this isolation
+  <em>complete</em> is an <strong>EL3</strong> responsibility: it needs control of the system's memory-protection
+  units and CPU power state, which a Secure-EL1 TPM driver does not have. Locality 4 on its own, without this
+  isolation, is forgeable: a device <em>or a second core</em> overwrites the image after the hash, and the
+  measurement then certifies something that is not executing.</li>
+</ul>
+<p>
+So the security is a locality-4 measurement plus an EL3-enforced isolation window around it, and <em>that is where
+the difficulty lives</em>: making the isolation complete and correct. (It is not trivial even here: one device path,
+the interrupt controller's, is not yet closed; see <a href="#nextsteps">gap&nbsp;6</a>.) None of this is the DEN0113
+specification; you could implement these mechanics yourself, on this one platform, without conforming to it.
+</p>
+<p>
+<strong>So what does conforming to DEN0113 buy?</strong> No security primitive you could not build yourself; it buys
+<strong>agreement with parties you do not control</strong>:
+</p>
+<ul>
+<li>a <strong>standard way to request a launch</strong>, so software other than your own (for example a Linux
+  kexec-style launch) can trigger it through a documented call rather than a private one;</li>
+<li>a <strong>standard measurement and event-log format</strong>, so a remote verifier you did not write can read
+  PCR&nbsp;17/18/19 with off-the-shelf attestation tooling;</li>
+<li>and a <strong>reviewed definition of the mechanics above</strong>, so the isolation requirements are an agreed
+  checklist rather than something each vendor re-derives (and gets wrong).</li>
+</ul>
+<p>
+If none of that matters (your firmware, your verifier, one chip) the spec is overhead, and a home-grown
+locality-4 + isolation launch is a legitimate choice. The reason to conform is the opposite case: so the launch is a
+<strong>standard, reusable service</strong> that upstream firmware and other operating systems can build on, instead
+of a one-off vendor mechanism.
+</p>
+<div class="callout key"><span class="ct">The security is the mechanics, not the spec</span>The locality-4
+measurement and the EL3-enforced isolation provide the security; conforming to DEN0113 is what makes it portable,
+attestable, and agreed, so it is a reusable service rather than a one-off.</div>
+
+  <h2 id="boot">The boot</h2>
+<p>The board boots a normal static chain up to U-Boot proper. The dynamic launch is a second,
+self-contained event that re-enters EL3 and builds a fresh root of trust from there down.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 300" role="img" aria-label="Static boot chain handing off to the DRTM dynamic launch">
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <!-- static chain -->
+  <text x="20" y="34" font-size="13" font-weight="700" fill="#2c3e50">Static boot (unchanged)</text>
+  <g font-size="12.5" text-anchor="middle">
+    <g>
+      <rect x="20"  y="48" width="118" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="79"  y="70" font-weight="700">XBL</text>
+      <text x="79"  y="88" fill="#6a7580" font-size="11">boot ROM/loader</text>
+    </g>
+    <g>
+      <rect x="168" y="48" width="118" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="227" y="70" font-weight="700">U-Boot SPL</text>
+      <text x="227" y="88" fill="#6a7580" font-size="11">tz.mbn (signed)</text>
+    </g>
+    <g>
+      <rect x="316" y="48" width="118" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="375" y="70" font-weight="700">TF-A BL31</text>
+      <text x="375" y="88" fill="#6a7580" font-size="11">EL3, SPD=spmd</text>
+    </g>
+    <g>
+      <rect x="464" y="48" width="130" height="54" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+      <text x="529" y="70" font-weight="700">OP-TEE</text>
+      <text x="529" y="88" fill="#1f7a50" font-size="11">S-EL1 SPMC · owns dTPM</text>
+    </g>
+    <g>
+      <rect x="624" y="48" width="130" height="54" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+      <text x="689" y="70" font-weight="700">U-Boot proper</text>
+      <text x="689" y="88" fill="#a05545" font-size="11">normal world</text>
+    </g>
+    <!-- arrows -->
+    <g stroke="#64748b" stroke-width="2" marker-end="url(#ah)" fill="none">
+      <line x1="138" y1="75" x2="166" y2="75"/>
+      <line x1="286" y1="75" x2="314" y2="75"/>
+      <line x1="434" y1="75" x2="462" y2="75"/>
+      <line x1="594" y1="75" x2="622" y2="75"/>
+    </g>
+  </g>
+  <text x="529" y="124" text-anchor="middle" font-size="11" fill="#1f7a50">
+    probes the SPI TPM: “TPM2 SPI: TPM detected, DID_VID=0x104a”</text>
+
+  <!-- dynamic launch band -->
+  <text x="20" y="166" font-size="13" font-weight="700" fill="#b4531b">DRTM dynamic launch (new root of trust, DMA blocked)</text>
+  <g font-size="12.5" text-anchor="middle">
+    <g>
+      <rect x="20"  y="180" width="150" height="54" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+      <text x="95"  y="202" font-weight="700">U-Boot: drtm launch</text>
+      <text x="95"  y="220" fill="#a05545" font-size="11">quiesce + SMC</text>
+    </g>
+    <g>
+      <rect x="210" y="180" width="150" height="54" rx="6" fill="#eef1f6" stroke="#64748b"/>
+      <text x="285" y="199" font-weight="700">BL31 = DCE</text>
+      <text x="285" y="216" fill="#6a7580" font-size="11">PCR 17 (DCE+schema)</text>
+      <text x="285" y="229" fill="#6a7580" font-size="11">PCR 18 (dlme.img)</text>
+    </g>
+    <g>
+      <rect x="400" y="180" width="150" height="54" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+      <text x="475" y="199" font-weight="700">Gunyah = DLME</text>
+      <text x="475" y="216" fill="#1d6fa5" font-size="11">PCR 19 (HLOS kernel,</text>
+      <text x="475" y="229" fill="#1d6fa5" font-size="11">initrd, cmdline)</text>
+    </g>
+    <g>
+      <rect x="590" y="180" width="150" height="54" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+      <text x="665" y="202" font-weight="700">Linux HLOS</text>
+      <text x="665" y="220" fill="#a05545" font-size="11">reads &amp; compares PCRs</text>
+    </g>
+    <g stroke="#b4531b" stroke-width="2" marker-end="url(#ah)" fill="none">
+      <line x1="170" y1="207" x2="208" y2="207"/>
+      <line x1="360" y1="207" x2="398" y2="207"/>
+      <line x1="550" y1="207" x2="588" y2="207"/>
+    </g>
+  </g>
+  <!-- handoff arrow from U-Boot proper down to dynamic launch -->
+  <path d="M689,102 C689,145 95,135 95,178" fill="none" stroke="#b4531b" stroke-width="2"
+        stroke-dasharray="5 4" marker-end="url(#ah)"/>
+  <text x="430" y="150" font-size="11" fill="#b4531b" font-style="italic">default bootcmd re-enters EL3</text>
+
+  <text x="760" y="207" font-size="11" fill="#6a7580" width="340">
+    <tspan x="760" dy="0">All three PCR groups land in the</tspan>
+    <tspan x="760" dy="15">one discrete TPM, via OP-TEE.</tspan>
+  </text>
+</svg>
+<figcaption><b>Figure 1.</b> The static chain (top) builds up to U-Boot. U-Boot's default boot
+command re-enters EL3 to run the dynamic launch (bottom), which measures a fresh chain,
+DCE&nbsp;→&nbsp;DLME&nbsp;→&nbsp;HLOS, into PCR&nbsp;17/18/19. There is <em>no</em> fallback to a boot without Gunyah in the default path.</figcaption>
+</figure>
+  <p>The uefi partition FIT carries BL31, OP-TEE and U-Boot proper; efi.bin carries <code>dlme.img</code> (Gunyah, its resource manager, the HLOS device tree, the Linux Image and initramfs), which U-Boot's default boot command launches through BL31. The UKI stays on the ESP, so <code>run do_boot</code> boots Linux by hand without Gunyah (and without any D-RTM measurement).</p>
+<pre><code>XBL → U-Boot SPL → TF-A BL31 → OP-TEE → U-Boot proper
+  → drtm launch (BL31: DCE, PCR 17/18 at locality 4)
+    → dlme.img: trampoline → Gunyah (EL2)
+        → PCR 19 at locality 2, locality 2 closed
+        → resource manager (root VM) → HLOS Linux (EL1)</code></pre>
+  <ul>
+    <li><strong>FF-A only.</strong> BL31 runs <code>SPD=spmd SPMD_SPM_AT_SEL2=0</code> and OP-TEE <code>CFG_CORE_SEL1_SPMC=y</code>. Gunyah has no FF-A mediator: it passes the HLOS's FF-A calls (and its SiP SMCs) through to EL3 unchanged, so Linux reaches OP-TEE, and through it the dTPM, as FF-A endpoint&nbsp;0, the ID the normal world has without a hypervisor.</li>
+    <li><strong>Two stages in the hypervisor.</strong> Gunyah itself (EL2) boots, measures the HLOS and starts its <strong>resource manager</strong>, the root VM, which creates the HLOS VM from the HLOS device tree in <code>dlme.img</code> and starts it.</li>
+    <li><strong>Consoles.</strong> Gunyah and the resource manager log on the GENI debug UART; the resource manager stops writing to it before the HLOS starts, and the HLOS drives the UART itself as <code>ttyMSM0</code> (with <code>earlycon</code>), as without a hypervisor.</li>
+    <li><strong>DRTM.</strong> <code>DRTM=y</code> builds BL31 with <code>DRTM_SUPPORT=1</code>; <code>lemans.mk</code> initializes the libeventlog and Mbed TLS submodules of TF-A it needs.</li>
+  </ul>
+
+<h2 id="device">The TPM device and who may touch it</h2>
+<p>The TPM is a <strong>discrete TPM2 chip on SPI</strong>, wired to <strong>QUP2 SE2</strong> and driven with the
+TCG&nbsp;PTP&nbsp;SPI/TIS protocol. OP-TEE's in-core driver (<code>core/drivers/tpm2/tpm2_spi.c</code>) runs it at
+20&nbsp;MHz over the GENI SPI engine (<code>CFG_TPM2_SPI_SE_ID=15</code>, <code>CFG_TPM2_SPI_CS=0</code>) and
+identifies it by its <code>DID_VID</code>. No firmware-TPM event log at a fixed address is used; the chip is driven directly.</p>
+
+<p>With <code>QTI_SECURE_DTPM=1</code> (a TF-A option, off by default), BL31 makes the chip <strong>physically unreachable from the normal world</strong>:
+it loads the QUP2 and TLMM XPU policies and marks <strong>QUP2 group&nbsp;23 (SE2)</strong> and <strong>TLMM
+GPIO&nbsp;86-89</strong> secure-only. A non-secure access to the SE or its pads faults (NoC error / EL3 abort).
+So the <em>only</em> route from the normal world to the chip is through OP-TEE.</p>
+<div class="callout warn"><span class="ct">The Gunyah run used the default, QTI_SECURE_DTPM=0</span>The EVK run below was built without the firewall. Gunyah maps all the SoC's MMIO below 4&nbsp;GiB to the HLOS, the TPM's serial engine included; the HLOS's device tree keeps Linux off it (the engine disabled, the pins reserved), but without <code>QTI_SECURE_DTPM=1</code> nothing enforces it. A firewalled build under Gunyah is untested.</div>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 470" role="img" aria-label="TPM ownership and access topology">
+  <defs>
+    <marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2563eb"/></marker>
+    <marker id="a2g" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2e9e6b"/></marker>
+    <marker id="a2r" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#c2721a"/></marker>
+  </defs>
+
+  <!-- Normal world column -->
+  <rect x="20" y="20" width="300" height="300" rx="8" fill="#fdf2f0" stroke="#d08b7f"/>
+  <text x="34" y="42" font-size="13" font-weight="700" fill="#a05545">Normal world</text>
+
+  <rect x="40" y="56" width="260" height="66" rx="6" fill="#fff" stroke="#d08b7f"/>
+  <text x="52" y="76" font-size="12.5" font-weight="700">U-Boot proper</text>
+  <text x="52" y="94" font-size="11" fill="#a05545">OP-TEE driver speaks SMC only,</text>
+  <text x="52" y="109" font-size="11" fill="#a05545">no FF-A transport → <tspan font-weight="700">no TPM access</tspan></text>
+
+  <rect x="40" y="134" width="260" height="66" rx="6" fill="#fff" stroke="#d08b7f"/>
+  <text x="52" y="154" font-size="12.5" font-weight="700">Gunyah (DLME, EL2)</text>
+  <text x="52" y="172" font-size="11" fill="#a05545">FF-A direct req, source ID 0</text>
+  <text x="52" y="187" font-size="11" fill="#a05545">only while locality 2 is open</text>
+
+  <rect x="40" y="212" width="260" height="90" rx="6" fill="#fff" stroke="#d08b7f"/>
+  <text x="52" y="232" font-size="12.5" font-weight="700">Linux HLOS (EL1)</text>
+  <text x="52" y="250" font-size="11" fill="#a05545"><tspan font-family="monospace">tpm_optee</tspan> driver →</text>
+  <text x="52" y="265" font-size="11" fill="#a05545">FF-A endpoint 0 (passed through) →</text>
+  <text x="52" y="280" font-size="11" fill="#a05545">dtpm_mediator PTA (locality 0)</text>
+  <text x="52" y="295" font-size="11" fill="#a05545">kernel-only; endpoints &gt; 1 refused</text>
+
+  <!-- EL3 -->
+  <rect x="352" y="20" width="236" height="300" rx="8" fill="#eef1f6" stroke="#64748b"/>
+  <text x="366" y="42" font-size="13" font-weight="700" fill="#4a555f">EL3: TF-A BL31</text>
+  <rect x="368" y="56" width="204" height="110" rx="6" fill="#fff" stroke="#64748b"/>
+  <text x="380" y="76" font-size="12.5" font-weight="700">DRTM service / DCE</text>
+  <text x="380" y="94" font-size="11" fill="#4a555f">DL_EVENT, EXTEND,</text>
+  <text x="380" y="109" font-size="11" fill="#4a555f">OPEN/CLOSE_LOCALITY</text>
+  <text x="380" y="127" font-size="11" fill="#4a555f">SPMD logical partition</text>
+  <text x="380" y="142" font-size="11" fill="#4a555f">FF-A ID <tspan font-family="monospace">0xffc0</tspan></text>
+  <text x="380" y="158" font-size="11" fill="#4a555f">(no direct chip access)</text>
+
+  <rect x="368" y="182" width="204" height="118" rx="6" fill="#fff7ef" stroke="#c2721a"/>
+  <text x="380" y="202" font-size="12.5" font-weight="700" fill="#9a560f">dTPM firewall</text>
+  <text x="380" y="220" font-size="11" fill="#9a560f">QTI_SECURE_DTPM=1:</text>
+  <text x="380" y="235" font-size="11" fill="#9a560f">QUP2 grp 23 (SE2) +</text>
+  <text x="380" y="250" font-size="11" fill="#9a560f">TLMM GPIO 86-89</text>
+  <text x="380" y="265" font-size="11" fill="#9a560f">→ secure-only (XPU)</text>
+  <text x="380" y="283" font-size="11" fill="#9a560f">NS access faults</text>
+
+  <!-- Secure world -->
+  <rect x="620" y="20" width="300" height="300" rx="8" fill="#eaf4ec" stroke="#2e9e6b"/>
+  <text x="634" y="42" font-size="13" font-weight="700" fill="#1f7a50">Secure world: OP-TEE (S-EL1 SPMC)</text>
+  <text x="634" y="60" font-size="11.5" font-weight="700" fill="#1f7a50">sole owner of the chip</text>
+
+  <rect x="640" y="72" width="260" height="58" rx="6" fill="#fff" stroke="#2e9e6b"/>
+  <text x="652" y="92" font-size="12.5" font-weight="700">D-RTM LSP · ID <tspan font-family="monospace">0x8100</tspan></text>
+  <text x="652" y="110" font-size="11" fill="#1f7a50">loc 4 for DCE, loc 2 for DLME</text>
+  <text x="652" y="124" font-size="11" fill="#1f7a50">checks banks, source, locality</text>
+
+  <rect x="640" y="140" width="260" height="52" rx="6" fill="#fff" stroke="#2e9e6b"/>
+  <text x="652" y="160" font-size="12.5" font-weight="700">dtpm_mediator PTA</text>
+  <text x="652" y="178" font-size="11" fill="#1f7a50">NS runtime path; loc 4 reserved</text>
+
+  <rect x="640" y="202" width="260" height="50" rx="6" fill="#fff" stroke="#2e9e6b"/>
+  <text x="652" y="222" font-size="12.5" font-weight="700">tpm2_spi.c (TCG PTP SPI/TIS)</text>
+  <text x="652" y="239" font-size="11" fill="#1f7a50">GENI SPI, SE 15, CS 0, 20 MHz</text>
+
+  <!-- chip -->
+  <rect x="690" y="340" width="160" height="60" rx="6" fill="#dff0e6" stroke="#1f7a50" stroke-width="2"/>
+  <text x="770" y="364" text-anchor="middle" font-size="13" font-weight="700" fill="#145c3a">Discrete TPM2</text>
+  <text x="770" y="383" text-anchor="middle" font-size="11" fill="#1f7a50">SPI · QUP2 SE2 · DID_VID 0x104a</text>
+
+  <!-- arrows: DCE -> LSP (measurement) -->
+  <path d="M572,100 L638,100" stroke="#2563eb" stroke-width="2.4" fill="none" marker-end="url(#a2)"/>
+  <!-- Gunyah -> LSP -->
+  <path d="M300,166 C360,166 560,120 638,112" stroke="#2563eb" stroke-width="2.2" fill="none" marker-end="url(#a2)"/>
+  <!-- HLOS -> mediator -->
+  <path d="M300,256 C420,256 560,166 638,166" stroke="#2563eb" stroke-width="2.2" fill="none" marker-end="url(#a2)"/>
+  <!-- LSP/mediator/driver -> chip -->
+  <path d="M770,252 L770,338" stroke="#2e9e6b" stroke-width="2.6" fill="none" marker-end="url(#a2g)"/>
+  <!-- U-Boot blocked -->
+  <path d="M300,88 C470,88 560,210 636,222" stroke="#c2721a" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#a2r)"/>
+  <line x1="455" y1="138" x2="485" y2="118" stroke="#c2721a" stroke-width="3"/>
+  <line x1="485" y1="138" x2="455" y2="118" stroke="#c2721a" stroke-width="3"/>
+  <text x="498" y="128" font-size="10.5" fill="#9a560f">blocked (no FF-A)</text>
+
+  <text x="605" y="94" font-size="10.5" fill="#1d4ed8" text-anchor="end">FF-A measure</text>
+  <text x="790" y="300" font-size="10.5" fill="#1f7a50">SPI/TIS</text>
+</svg>
+<div class="legend">
+  <span><i class="sq" style="background:#fdf2f0;border:1px solid #d08b7f"></i>normal world</span>
+  <span><i class="sq" style="background:#eef1f6;border:1px solid #64748b"></i>EL3 (BL31)</span>
+  <span><i class="sq" style="background:#eaf4ec;border:1px solid #2e9e6b"></i>secure world (OP-TEE)</span>
+  <span><i style="border-top-color:#2563eb"></i>FF-A measurement request</span>
+  <span><i style="border-top-color:#2e9e6b"></i>real TPM op over SPI</span>
+  <span><i style="border-top-color:#c2721a;border-top-style:dashed"></i>blocked / refused</span>
+</div>
+<figcaption><b>Figure 2.</b> Only OP-TEE drives the SPI chip. BL31 and Gunyah never touch the chip; they
+send FF-A requests to OP-TEE's D-RTM endpoint (<code>0x8100</code>). The HLOS's runtime reads go through the
+<code>dtpm_mediator</code> PTA. U-Boot has no FF-A transport and therefore no TPM access at all. The EL3
+firewall (<code>QTI_SECURE_DTPM=1</code>) makes this the enforced topology, not just the chosen one.</figcaption>
+</figure>
+
+<!-- ================================================================= -->
+<h2 id="pcrmap">Localities and PCRs</h2>
+<p>D-RTM uses the high PCRs and the high TIS localities. OP-TEE enforces which locality each actor may use.</p>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Locality</th><th>Who uses it</th><th>PCRs touched</th><th>Operation on the chip</th></tr></thead>
+<tbody>
+<tr><td><b>4</b></td><td>BL31 DCE (via OP-TEE LSP)</td><td>17, 18 (resets 17-22)</td>
+  <td><code>_TPM_Hash_Start/Data/End</code> on the DCE event resets PCR&nbsp;17-22 and extends 17; then PCR&nbsp;18 extended. <b>Never granted to the normal world.</b></td></tr>
+<tr><td><b>2</b></td><td>Gunyah DLME (via OP-TEE LSP, FF-A source ID 0)</td><td>19 (up to 22 allowed)</td>
+  <td><code>TPM2_PCR_Event</code>. Opened by the DCE after the launch event, closed by Gunyah before any VM runs. Only openable after a recorded <code>DL_EVENT</code>.</td></tr>
+<tr><td><b>0</b></td><td>HLOS runtime (via <code>dtpm_mediator</code> PTA)</td><td>read PCR 17/18/19 (+ normal TPM use)</td>
+  <td>Ordinary TPM2 commands. <code>CFG_DTPM_MEDIATOR_NS_LOCALITIES=0x1</code>: only locality 0 is exposed to the normal world.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout key">
+Both PCR banks are active and measured in parallel: <strong>SHA-256 and SHA-384</strong>. The DCE declares
+the banks (derived from the event-log algorithms) on the <code>DL_EVENT</code>; OP-TEE <strong>refuses the launch
+if the chip's active banks differ</strong>. A SHA-384 digest does not fit one FF-A request, so it is staged in a
+<code>SHA384_LO</code>/<code>SHA384_HI</code> pair.
+</div>
+
+  <h2 id="launch">The DRTM launch is the default boot</h2>
+  <p>A build from <code>manifests/lemans.xml</code> boots Gunyah and the HLOS through an Arm DRTM dynamic launch, so the D-RTM PCRs are extended on every boot. <code>make all</code> (<code>GUNYAH=y DRTM=y</code>) packs <code>lemans/output/dlme.img</code> with <code>lemans/dlme/mkdlme-gunyah.py</code>, copies it to the root of <code>efi.bin</code> and writes <a href="#goldenpcr"><code>lemans/output/dlme-pcr.txt</code></a>, the PCR values a launch of that image must leave in both banks. <code>dlme.img</code> is loaded at <code>DLME_BASE</code> (0x180000000); Gunyah's <code>config/platform/lemans.conf</code> fixes the layout, and <code>mkdlme-gunyah.py</code> follows it:</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Offset</th><th>Address</th><th>Content</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>0x180000000</td><td>A 4 KiB trampoline (<code>tramp.S</code>): x0 = the HLOS DT, then a jump to Gunyah.</td></tr>
+      <tr><td>0x200000</td><td>0x180200000</td><td><code>hypvm.bin</code>, Gunyah (<code>PLATFORM_LMA_BASE</code>).</td></tr>
+      <tr><td>0x800000</td><td>0x180800000</td><td>The root VM: the resource manager and its C runtime (<code>PLATFORM_ROOTVM_LMA_BASE</code>, 8 MiB).</td></tr>
+      <tr><td>0x1000000</td><td>0x181000000</td><td>Gunyah's heaps and trace buffer (zeros in the file), up to the end of the carve-out at 0x184000000.</td></tr>
+      <tr><td>0x4000000</td><td>0x184000000</td><td>The HLOS device tree (<code>HLOS_DT_BASE</code>).</td></tr>
+      <tr><td>0x4200000</td><td>0x184200000</td><td>The HLOS <code>Image</code>, run in place (<code>HLOS_ENTRY_POINT</code>).</td></tr>
+      <tr><td colspan="2">above the Image's <code>image_size</code>, 2 MiB aligned</td><td>The Buildroot initramfs.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The HLOS device tree is the EVK's <code>lemans-evk-el2.dtb</code> with <code>/memory</code> set to the EVK banks less the carve-out 0x180000000&ndash;0x184000000, <code>/chosen/bootargs</code> set to <code>GUNYAH_HLOS_CMDLINE</code>, <code>/chosen/linux,initrd-{start,end}</code> pointing at the initramfs, and <code>/chosen/gunyah,hlos-kernel-size</code>, the size of the <code>Image</code> file, which is the range Gunyah measures. The resource manager gives the HLOS this device tree.</p>
+  <p>U-Boot's default boot command (<code>qcom_lemans_defconfig</code>, <code>board/qualcomm/lemans-drtm.env</code>):</p>
+<pre><code>drtm info
+load scsi 0:${drtm_part} 0x180000000 dlme.img    # in effect: the efi partition
+drtm launch 0x180000000 0x10200000 ${filesize} 0x10000000</code></pre>
+  <p>It is the same U-Boot, and the same boot command, as for Xen: U-Boot does not know which hypervisor <code>dlme.img</code> carries.</p>
+  <p>The DLME region is 258 MiB at 0x180000000 with the DLME data at 256 MiB; <code>dlme.img</code> must end below it, which <code>make</code> checks.</p>
+  <div class="callout key"><span class="ct">A failed launch stops at the U-Boot prompt</span>There is no fallback to the static boot. U-Boot prints why and stops at its prompt when the firmware has no DRTM service, when it still holds an error code from an earlier launch, when <code>dlme.img</code> is missing from the ESP, or when <code>drtm launch</code> refuses the image before quiescing. When BL31 refuses the launch after U-Boot quiesced, U-Boot prints the DEN0113 code, records it as the error code and resets the board; the next boot stops at the prompt (if the firmware cannot record the code, U-Boot says so and the next boot launches again). A launch that fails inside BL31 after the D-RTM PCRs were reset panics BL31, recording an error code where it can. <code>drtm info</code> shows the code (also in <code>$drtm_error</code>); <code>drtm clear</code> clears it, and <code>boot</code> launches again. <code>run do_boot</code> boots the UKI by hand, Linux without Gunyah (no D-RTM measurement). A saved U-Boot environment overrides the default boot command; <code>env default -a; saveenv</code> restores it.</div>
+  <p>The event log of the launch (which BL31 writes into the DLME data) is not passed on to the HLOS yet; until it is, the check is against the values computed from the measured images.</p>
+  <p>Validated in LAVA job 729459 (<code>rb8-03</code>, <code>QTI_SECURE_DTPM=0</code>): the board boots through the launch to the Buildroot login with PCR 17/18/19 of both banks equal to <code>dlme-pcr.txt</code> (<a href="#verify">below</a>).</p>
+
+<h2 id="goldenpcr">Step 0 (build time): precompute the expected PCRs, <code>dlme-pcr.txt</code></h2>
+<p>
+Before anything boots, the build already knows what the dynamic launch <em>should</em> measure. The
+<code>dlme</code> make target, after it assembles <code>dlme.img</code>, runs
+<code>lemans/dlme/dlme-pcr.py</code> and writes <strong><code>lemans/output/dlme-pcr.txt</code></strong>: six
+lines, PCR&nbsp;17/18/19 in both banks (SHA-256 and SHA-384). This is the <strong>first step of the whole scheme</strong>:
+it produces the <strong>expected PCR values</strong> that the running board can be checked against, though, as
+spelled out below, that check is <em>manual</em> today and nothing on the board or in the in-tree test performs it.
+</p>
+<p>
+Crucially, <strong>no TPM is involved in generating the file</strong>. The script <em>replays the DRTM event-log
+arithmetic offline</em>: starting from the locality-4 reset value (all zeros), it folds in exactly the events the
+firmware will record at runtime, computing <code>PCR = H(PCR ‖ H(data))</code> per event, in each bank. The inputs
+mirror the runtime measurers one-for-one:
+</p>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>PCR</th><th>Replayed events (in order)</th><th>What it pins</th><th>Who records it at runtime</th></tr></thead>
+<tbody>
+<tr><td><b>17</b></td><td>DCE (<code>0x00</code>, no NW DCE) · PCR schema (<code>0x00</code>, features 0) · separator <code>"ARM_DRTM"</code></td>
+  <td><b>Constant</b> for this platform: independent of the images</td><td>BL31 DCE, locality 4</td></tr>
+<tr><td><b>18</b></td><td>PCR schema · DCE public key (<code>0x00</code>) · the <b><code>dlme.img</code> bytes</b> · entry-point offset (8 zero bytes) · separator</td>
+  <td>The <b>DLME image</b> (trampoline + Gunyah + resource manager + HLOS DT + HLOS payload)</td><td>BL31 DCE, locality 4</td></tr>
+<tr><td><b>19</b></td><td>SHA-256 of the <b>HLOS kernel <code>Image</code></b>, then the <b>initramfs</b>, then the <b>command line</b> (no NUL)</td>
+  <td>What the DLME starts: <b>the HLOS</b></td><td>Gunyah DLME, locality 2</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 350" role="img" aria-label="Build-time PCR prediction compared against runtime measurement">
+  <defs>
+    <marker id="g-ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#64748b"/></marker>
+    <marker id="g-cmp" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#c2721a"/></marker>
+  </defs>
+
+  <!-- lane headers -->
+  <text x="230" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#2c3e50">Step 0: build host (offline, no TPM)</text>
+  <text x="890" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#2c3e50">Later: on the board (live TPM)</text>
+
+  <!-- left lane: build -->
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="80" y="44" width="300" height="78" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+    <text x="230" y="64" font-weight="700">inputs that will be measured</text>
+    <text x="230" y="82" fill="#1d6fa5">dlme.img · HLOS Image · initramfs · cmdline</text>
+    <text x="230" y="100" fill="#1d6fa5">(the exact bytes that get flashed)</text>
+
+    <rect x="80" y="140" width="300" height="56" rx="6" fill="#fff" stroke="#2980b9"/>
+    <text x="230" y="162" font-weight="700">dlme-pcr.py</text>
+    <text x="230" y="180" fill="#1d6fa5">replays H(PCR ‖ H(data)) from loc-4 reset</text>
+
+    <rect x="80" y="216" width="300" height="66" rx="6" fill="#dbeafe" stroke="#2980b9" stroke-width="2"/>
+    <text x="230" y="240" font-weight="700" fill="#174b74">dlme-pcr.txt</text>
+    <text x="230" y="258" fill="#1d6fa5">expected PCR 17/18/19</text>
+    <text x="230" y="273" fill="#1d6fa5">sha256 + sha384 · not flashed</text>
+  </g>
+
+  <!-- right lane: runtime -->
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="740" y="44" width="300" height="78" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+    <text x="890" y="64" font-weight="700">firmware extends the real TPM</text>
+    <text x="890" y="82" fill="#1f7a50">DCE → PCR 17/18 (loc 4);</text>
+    <text x="890" y="100" fill="#1f7a50">Gunyah → PCR 19 (loc 2)</text>
+
+    <rect x="740" y="140" width="300" height="56" rx="6" fill="#fff" stroke="#2e9e6b"/>
+    <text x="890" y="162" font-weight="700">the HLOS reads the PCRs</text>
+    <text x="890" y="180" fill="#1f7a50" font-family="monospace" font-size="10.5">/sys/class/tpm/tpm0/pcr-{sha256,sha384}/{17,18,19}</text>
+
+    <rect x="740" y="216" width="300" height="66" rx="6" fill="#dff0e6" stroke="#2e9e6b" stroke-width="2"/>
+    <text x="890" y="240" font-weight="700" fill="#145c3a">measured PCR 17/18/19</text>
+    <text x="890" y="258" fill="#1f7a50">as the hardware actually recorded them</text>
+    <text x="890" y="273" fill="#1f7a50">this boot</text>
+  </g>
+
+  <!-- vertical arrows within lanes -->
+  <g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#g-ar)">
+    <line x1="230" y1="122" x2="230" y2="138"/>
+    <line x1="230" y1="196" x2="230" y2="214"/>
+    <line x1="890" y1="122" x2="890" y2="138"/>
+    <line x1="890" y1="196" x2="890" y2="214"/>
+  </g>
+
+  <!-- compare node -->
+  <rect x="498" y="222" width="124" height="54" rx="8" fill="#fdf3e6" stroke="#c2721a" stroke-width="2"/>
+  <text x="560" y="246" text-anchor="middle" font-size="15" font-weight="700" fill="#9a560f">compare  =?</text>
+  <text x="560" y="265" text-anchor="middle" font-size="10.5" fill="#9a560f">both banks, all 3</text>
+  <line x1="380" y1="249" x2="496" y2="249" stroke="#c2721a" stroke-width="2.2" fill="none" marker-end="url(#g-cmp)"/>
+  <line x1="740" y1="249" x2="624" y2="249" stroke="#c2721a" stroke-width="2.2" fill="none" marker-end="url(#g-cmp)"/>
+
+  <!-- verdict -->
+  <text x="560" y="306" text-anchor="middle" font-size="11.5" fill="#1f7a50" font-weight="700">match ⇒ booted exactly what was built</text>
+  <text x="560" y="324" text-anchor="middle" font-size="11" fill="#9a560f">differ ⇒ PCR 18: dlme.img changed · PCR 19: HLOS changed · PCR 17 is constant</text>
+</svg>
+<figcaption><b>Figure 3.</b> <code>dlme-pcr.txt</code> is the build-time prediction (left) of the PCR state a
+dynamic launch of this exact build must leave. It is the reference the live PCRs (right) are checked
+against, by hand today (nothing on the board reads this file; it rides along with the build for whoever runs the
+check). The file closes the loop between what was built and what actually booted.</figcaption>
+</figure>
+
+<h3 id="howtouse">Is <code>dlme-pcr.txt</code> used? How to use it?</h3>
+<p>
+<strong>Status today: it is a reference file only, and the check is manual.</strong> To be unambiguous:
+</p>
+<ul>
+<li>It is <strong>not flashed</strong> to the board.</li>
+<li>The board <strong>never reads it</strong>: no firmware or kernel stage consults it, and the boot behaves
+  identically whether the file exists or not.</li>
+<li><strong>Nothing in the tree compares against it.</strong> The LAVA job (<code>lemans/lava/flash-lava-gunyah.yaml</code>) boots through the launch
+  to the login and prints the PCRs, but it does <em>not</em> diff them; the only prescribed comparison is done
+  by hand (below).</li>
+</ul>
+<p>
+So on its own the file does nothing. It becomes useful only when <em>a person</em> deliberately compares it against
+the live TPM. This is precisely the unbuilt "consume side" flagged in <a href="#nextsteps">Next steps</a> (gaps 1-2):
+the board <em>measures</em>, but nothing yet <em>acts</em> on the measurement.
+</p>
+
+<h4>Using it today: the manual check (in the HLOS)</h4>
+<ol>
+<li>Boot the board through the dynamic launch to the HLOS shell.</li>
+<li>Read the live PCRs from the TPM (served through OP-TEE's mediator):
+  the <a href="quick-start.html">Quick Start</a>, <strong>DRTM + Gunyah</strong> tab, or <code>tpm2_pcrread sha256:17,18,19+sha384:17,18,19</code>.</li>
+<li>Compare the six lines to <code>lemans/output/dlme-pcr.txt</code> <em>from the same build</em>. <strong>All six must match.</strong></li>
+</ol>
+<p>Reading the result:</p>
+<ul>
+<li><b>All six match</b> → the board ran exactly the DCE, the DLME image and the HLOS this build produced.</li>
+<li><b>PCR 17 differs</b> → should not happen on this platform (its inputs are fixed); points at a firmware / DCE change.</li>
+<li><b>PCR 18 differs</b> → the DLME image (<code>dlme.img</code>: trampoline + Gunyah + resource manager + HLOS device tree + payload) is not the one built.</li>
+<li><b>PCR 19 differs</b> → the HLOS kernel, initial RAM filesystem, or command line is not the one built.</li>
+</ul>
+<p><code>lemans/dlme/dlme-pcr.py &lt;dlme.img&gt; &lt;Image&gt; &lt;initrd&gt; &lt;HLOS cmdline&gt;</code> recomputes the values from the images, for example after changing one of them. Changing one byte of <code>dlme.img</code> outside the HLOS kernel, initramfs and command line (in Gunyah, the resource manager, or the zero padding) changes PCR 18 only; PCR 17 and 19 stay the same.</p>
+<p>
+That the manual check is meaningful is shown by the negative test on the <a href="devel_lemans_security_dtpm_drtm.html#howtouse">Xen branch</a>:
+it flips one padding byte in <code>dlme.img</code>, and PCR&nbsp;18 (both banks) then lands exactly on the value the build-time
+replay predicts for the changed image, with PCR&nbsp;17 and&nbsp;19 unchanged. The firmware and the replay are the same here; the
+negative test has not been rerun under Gunyah.
+</p>
+
+<h4>Making it actually enforce (future work)</h4>
+<p>To turn the check from <em>informative</em> into <em>enforcing</em>, the expected values have to be consumed on the
+trust path (see <a href="#nextsteps">Next steps</a>):</p>
+<ul>
+<li><b>Local enforcement (sealing):</b> seal a secret (for example a disk-unlock key) to PCR&nbsp;17/18/19 in the
+  TPM, so it is released only when the live values match. A mismatch then blocks progress on the board itself,
+  with no external verifier.</li>
+<li><b>Remote attestation:</b> provision an attestation key, have the TPM sign a quote over PCR&nbsp;17/18/19, and have
+  a verifier that holds <code>dlme-pcr.txt</code> accept or reject the board. This also wants an event log (gap&nbsp;3)
+  so a mismatch can be explained, not just detected.</li>
+<li><b>Automated regression:</b> at a minimum, fold the HLOS comparison above into the LAVA job, so a drift from
+  <code>dlme-pcr.txt</code> fails the job instead of being eyeballed.</li>
+</ul>
+<div class="callout warn">
+Whichever path is taken, <code>dlme-pcr.txt</code> must be regenerated and re-pinned whenever <code>dlme.img</code> or
+the HLOS payload changes; otherwise every check fails (correctly) against a stale reference.
+</div>
+
+<h2 id="sequence">Sequence: measuring, validating, and every TPM op</h2>
+<p>Time runs top to bottom. <span class="pill p-meas">measure</span> = a measurement request to OP-TEE;
+<span class="pill p-tpm">TPM</span> = the real operation OP-TEE performs on the SPI chip;
+<span class="pill p-valid">check</span> = a validation / refusal that can stop the launch.</p>
+
+<figure class="fig">
+<svg viewBox="0 0 1140 960" role="img" aria-label="DRTM dynamic launch sequence diagram">
+  <defs>
+    <marker id="s-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#64748b"/></marker>
+    <marker id="s-meas" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#2563eb"/></marker>
+    <marker id="s-tpm"  markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#2e9e6b"/></marker>
+    <marker id="s-valid" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4 Z" fill="#c2721a"/></marker>
+  </defs>
+
+  <!-- lifeline x positions: UBoot 90, BL31 290, OPTEE 510, dTPM 700, Gunyah 905, HLOS 1075 -->
+  <!-- participant heads -->
+  <g font-size="12" text-anchor="middle">
+    <g><rect x="35" y="18" width="110" height="46" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+       <text x="90" y="38" font-weight="700">U-Boot</text><text x="90" y="54" font-size="10.5" fill="#a05545">NS</text></g>
+    <g><rect x="233" y="18" width="114" height="46" rx="6" fill="#eef1f6" stroke="#64748b"/>
+       <text x="290" y="38" font-weight="700">BL31 / DCE</text><text x="290" y="54" font-size="10.5" fill="#4a555f">EL3</text></g>
+    <g><rect x="430" y="18" width="160" height="46" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+       <text x="510" y="36" font-weight="700">OP-TEE D-RTM LSP</text><text x="510" y="53" font-size="10.5" fill="#1f7a50">S-EL1 · 0x8100 / mediator</text></g>
+    <g><rect x="648" y="18" width="104" height="46" rx="6" fill="#dff0e6" stroke="#1f7a50"/>
+       <text x="700" y="38" font-weight="700">dTPM</text><text x="700" y="54" font-size="10.5" fill="#145c3a">SPI chip</text></g>
+    <g><rect x="850" y="18" width="110" height="46" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+       <text x="905" y="38" font-weight="700">Gunyah / DLME</text><text x="905" y="54" font-size="10.5" fill="#1d6fa5">EL2</text></g>
+    <g><rect x="1022" y="18" width="106" height="46" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+       <text x="1075" y="38" font-weight="700">HLOS</text><text x="1075" y="54" font-size="10.5" fill="#a05545">EL1</text></g>
+  </g>
+  <!-- lifelines -->
+  <g stroke="#c3ccd3" stroke-width="1.3" stroke-dasharray="4 4">
+    <line x1="90" y1="64" x2="90" y2="910"/>
+    <line x1="290" y1="64" x2="290" y2="910"/>
+    <line x1="510" y1="64" x2="510" y2="910"/>
+    <line x1="700" y1="64" x2="700" y2="910"/>
+    <line x1="905" y1="64" x2="905" y2="910"/>
+    <line x1="1075" y1="64" x2="1075" y2="910"/>
+  </g>
+
+  <!-- phase labels -->
+  <g font-size="11" font-weight="700" fill="#8a96a0">
+    <rect x="20" y="78" width="1100" height="0" />
+  </g>
+
+  <!-- helper styling done inline -->
+  <!-- 0: U-Boot precondition check (self note) -->
+  <g>
+    <rect x="18" y="80" width="150" height="40" rx="4" fill="#fdf3e6" stroke="#c2721a"/>
+    <text x="93" y="96" text-anchor="middle" font-size="10.5" fill="#9a560f">check: EL3 present, caller EL,</text>
+    <text x="93" y="110" text-anchor="middle" font-size="10.5" fill="#9a560f">DLME size, features, LMB free</text>
+  </g>
+
+  <!-- 1: U-Boot -> BL31 launch -->
+  <line x1="90" y1="140" x2="286" y2="140" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="92" y="133" font-size="11.5" fill="#4a555f">DRTM_DYNAMIC_LAUNCH (SMC) · quiesce + clean D-cache</text>
+
+  <!-- 2: BL31 self: block DMA -->
+  <path d="M290,158 h58 v22 h-58" fill="none" stroke="#64748b" stroke-width="1.6"/>
+  <line x1="348" y1="180" x2="292" y2="180" stroke="#64748b" stroke-width="1.6" marker-end="url(#s-ctrl)"/>
+  <text x="300" y="196" font-size="11" fill="#4a555f">engage SMMU-500 (apps/PCIe/GPU): abort NS DMA through them</text>
+
+  <!-- 3: BL31 -> OPTEE DL_EVENT -->
+  <line x1="290" y1="226" x2="506" y2="226" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="292" y="219" font-size="11.5" fill="#1d4ed8">FF-A DL_EVENT (src 0xffc0): DCE + PCR schema · declares banks</text>
+
+  <!-- 3b: OPTEE check banks -->
+  <rect x="408" y="236" width="206" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="511" y="249" text-anchor="middle" font-size="10" fill="#9a560f">check: chip active banks == declared (else refuse launch)</text>
+
+  <!-- 4: OPTEE -> dTPM loc4 hash -->
+  <line x1="510" y1="278" x2="696" y2="278" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="271" font-size="11.5" fill="#1f7a50">loc 4 _TPM_Hash_Start/Data/End → reset PCR 17-22, extend PCR 17</text>
+
+  <!-- 5: BL31 -> OPTEE extend PCR18 -->
+  <line x1="290" y1="320" x2="506" y2="320" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="292" y="313" font-size="11.5" fill="#1d4ed8">FF-A EXTEND PCR 18: dlme.img + entry point (sha256; sha384 lo/hi)</text>
+
+  <!-- 6: OPTEE -> dTPM extend PCR18 -->
+  <line x1="510" y1="352" x2="696" y2="352" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="345" font-size="11.5" fill="#1f7a50">loc 4 extend PCR 18 (SHA-256 + SHA-384 banks)</text>
+
+  <!-- 6b: BL31 on failure note -->
+  <rect x="180" y="366" width="226" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="293" y="379" text-anchor="middle" font-size="10" fill="#9a560f">on any TPM-hook failure: DRTM_REMEDIATION, stop: do not enter DLME</text>
+
+  <!-- 7: BL31 -> OPTEE open locality 2 -->
+  <line x1="290" y1="410" x2="506" y2="410" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="292" y="403" font-size="11.5" fill="#4a555f">FF-A OPEN_LOCALITY 2 (only after a recorded DL_EVENT)</text>
+
+  <!-- 8: BL31 -> Gunyah enter DLME -->
+  <line x1="290" y1="450" x2="901" y2="450" stroke="#64748b" stroke-width="2.4" marker-end="url(#s-ctrl)"/>
+  <text x="292" y="443" font-size="11.5" fill="#4a555f">enter DLME at trampoline 0x180000000 (EL2): fresh root of trust</text>
+
+  <!-- 9: Gunyah -> OPTEE DLME_EVENT PCR19 -->
+  <line x1="905" y1="496" x2="514" y2="496" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="520" y="489" font-size="11.5" fill="#1d4ed8" text-anchor="start">FF-A DLME_EVENT (src 0) PCR 19 × {HLOS kernel, initrd, cmdline}: fixed order</text>
+
+  <!-- 10: OPTEE -> dTPM PCR19 -->
+  <line x1="510" y1="528" x2="696" y2="528" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="521" font-size="11.5" fill="#1f7a50">loc 2 TPM2_PCR_Event → PCR 19 (all active banks)</text>
+
+  <!-- 11: Gunyah -> BL31 close locality (BL31 forwards it to OP-TEE) -->
+  <line x1="905" y1="570" x2="294" y2="570" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="300" y="563" font-size="11.5" fill="#4a555f" text-anchor="start">SMC DRTM_CLOSE_LOCALITY 2 (BL31 forwards it to OP-TEE)</text>
+  <rect x="690" y="580" width="230" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="805" y="593" text-anchor="middle" font-size="10" fill="#9a560f">check: Gunyah panics if the close fails</text>
+
+  <!-- 12: Gunyah -> OPTEE re-check refused -->
+  <line x1="905" y1="624" x2="514" y2="624" stroke="#c2721a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#s-valid)"/>
+  <text x="520" y="617" font-size="11.5" fill="#9a560f" text-anchor="start">FF-A DLME_EVENT again → endpoint must return DENIED</text>
+  <rect x="520" y="632" width="360" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="700" y="645" text-anchor="middle" font-size="10" fill="#9a560f">check: if not refused, or no CLOSE support → Gunyah panics</text>
+
+  <!-- 13: Gunyah -> HLOS start (through the resource manager) -->
+  <line x1="905" y1="680" x2="1071" y2="680" stroke="#64748b" stroke-width="2" marker-end="url(#s-ctrl)"/>
+  <text x="760" y="673" font-size="11.5" fill="#4a555f">RM starts the HLOS (EL1), below the locality</text>
+
+  <!-- 14: HLOS -> OPTEE mediator -->
+  <line x1="1075" y1="726" x2="514" y2="726" stroke="#2563eb" stroke-width="2.2" marker-end="url(#s-meas)"/>
+  <text x="520" y="719" font-size="11.5" fill="#1d4ed8" text-anchor="start">FF-A endpoint 0 → dtpm_mediator PTA: submit at locality 0 (read PCRs)</text>
+  <rect x="520" y="735" width="372" height="18" rx="3" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="706" y="748" text-anchor="middle" font-size="10" fill="#9a560f">check: mediator refuses endpoints &gt; 1 and reserved locality 4</text>
+
+  <!-- 15: OPTEE -> dTPM read -->
+  <line x1="510" y1="782" x2="696" y2="782" stroke="#2e9e6b" stroke-width="2.2" marker-end="url(#s-tpm)"/>
+  <text x="512" y="775" font-size="11.5" fill="#1f7a50">loc 0 TPM2 read PCR 17 / 18 / 19 (both banks)</text>
+
+  <!-- 16: HLOS compare note -->
+  <rect x="965" y="812" width="160" height="56" rx="4" fill="#fdf3e6" stroke="#c2721a"/>
+  <text x="1045" y="830" text-anchor="middle" font-size="10.5" fill="#9a560f">manual check (today):</text>
+  <text x="1045" y="845" text-anchor="middle" font-size="10.5" fill="#9a560f">compare PCR 17/18/19,</text>
+  <text x="1045" y="860" text-anchor="middle" font-size="10.5" fill="#9a560f">both banks, to dlme-pcr.txt</text>
+
+  <!-- phase dividers -->
+  <g stroke="#e1e4e5" stroke-width="1">
+    <line x1="20" y1="208" x2="1120" y2="208"/>
+    <line x1="20" y1="430" x2="1120" y2="430"/>
+    <line x1="20" y1="660" x2="1120" y2="660"/>
+  </g>
+  <g font-size="10.5" font-weight="700" fill="#aab4bc" text-anchor="end">
+    <text x="1116" y="204">① launch &amp; DMA lockdown</text>
+    <text x="1116" y="426">② DCE measures PCR 17/18 (locality 4)</text>
+    <text x="1116" y="656">③ DLME measures PCR 19 &amp; closes locality 2</text>
+    <text x="1116" y="902">④ HLOS runtime: read &amp; attest (locality 0)</text>
+  </g>
+</svg>
+<div class="legend">
+  <span><i style="border-top-color:#64748b"></i>control / launch flow</span>
+  <span><i style="border-top-color:#2563eb"></i>measurement request (FF-A)</span>
+  <span><i style="border-top-color:#2e9e6b"></i>real TPM op on the SPI chip</span>
+  <span><i style="border-top-color:#c2721a;border-top-style:dashed"></i>validation / refusal</span>
+</div>
+<figcaption><b>Figure 4.</b> The full dynamic launch. Blue arrows are measurement requests that firmware
+sends to OP-TEE; green arrows are the actual SPI TPM operations that only OP-TEE performs; amber boxes
+are the checks that can refuse or stop the launch. Note that no stage verifies a signature over the DLME
+before entering it: the DCE <em>measures</em> it and runs it; trust is only established afterwards, by the comparison
+in step&nbsp;④ (manual today).</figcaption>
+</figure>
+
+<!-- ================================================================= -->
+<h2 id="perstage">What each tree measures, validates, and does with the TPM</h2>
+
+<div class="grid2">
+
+  <div class="card">
+    <h3>arm-trusted-firmware: BL31 (EL3)</h3>
+    <p><b>Role:</b> the DRTM DCE, and the owner of the firewall.</p>
+    <ul>
+      <li><span class="pill p-meas">measures</span> the DCE + PCR schema into <b>PCR&nbsp;17</b> and
+        <code>dlme.img</code> + its entry point into <b>PCR&nbsp;18</b>, at <b>locality&nbsp;4</b>.</li>
+      <li><span class="pill p-valid">protects</span> blocks non-secure DMA for the launch (apps/PCIe/GPU SMMU-500
+        set to abort; the interrupt-controller path is not covered, see gap&nbsp;6). On any TPM-hook failure records
+        <code>DRTM_REMEDIATION_TPM</code> and stops rather than enter a DLME the TPM does not describe.</li>
+      <li><span class="pill p-tpm">TPM:</span> drives nothing directly. Sends FF-A direct requests from SPMD
+        logical partition <code>0xffc0</code> to OP-TEE <code>0x8100</code>; staged SHA-384 in two requests.</li>
+      <li>Also programs QUP2/TLMM XPUs to make SE2 + GPIO&nbsp;86-89 secure-only (<code>QTI_SECURE_DTPM=1</code>).</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>optee_os: OP-TEE (S-EL1 SPMC)</h3>
+    <p><b>Role:</b> the only owner of the chip; the measurement engine for everyone else.</p>
+    <ul>
+      <li><span class="pill p-tpm">TPM:</span> drives the SPI chip (<code>tpm2_spi.c</code>, GENI SE&nbsp;15, CS&nbsp;0,
+        20&nbsp;MHz). Runs the locality-4 hash sequence, the PCR extends, and the locality-2 <code>TPM2_PCR_Event</code>.</li>
+      <li><span class="pill p-valid">validates:</span> active banks == declared (else refuse launch); locality 4
+        never exposed to NS (<code>NS_LOCALITIES=0x1</code>); only the DLME source ID (0) may send a DLME event, and
+        only while locality 2 is open; the mediator refuses FF-A endpoints &gt; 1 (the HLOS is endpoint 0).</li>
+      <li>Two endpoints: the <b>D-RTM LSP</b> (<code>0x8100</code>) for the launch, the <b>dtpm_mediator PTA</b> for
+        the HLOS's runtime use.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>u-boot: U-Boot proper (NS)</h3>
+    <p><b>Role:</b> issues the launch; measures nothing; has no TPM access.</p>
+    <ul>
+      <li><span class="pill p-valid">validates</span> the launch preconditions (EL3 present, caller EL, DLME data
+        size, launch features, parameter page + DLME region free in LMB) <em>before</em> it quiesces, because the
+        <code>drtm launch</code> SMC only returns if refused.</li>
+      <li><span class="pill p-tpm">TPM:</span> <b>none.</b> Its OP-TEE driver speaks the SMC ABI only; OP-TEE is the
+        FF-A SPMC here and U-Boot has no FF-A transport (console: <code>OP-TEE api uid mismatch</code>). Expected.</li>
+      <li>The <code>drtm</code> command: <code>info</code> shows features + the persisted error code; <code>launch</code>
+        starts a DLME already in memory. Default bootcmd = the launch; no static fallback.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>gunyah/hyp: Gunyah (EL2)</h3>
+    <p><b>Role:</b> the DLME; measures what it starts before any VM runs.</p>
+    <ul>
+      <li><span class="pill p-meas">measures</span> the HLOS <b>kernel, initrd, and command line</b> into <b>PCR&nbsp;19</b>
+        at <b>locality&nbsp;2</b>, always in that fixed order (SHA-256 digest as <code>TPM2_PCR_Event</code> data; the TPM
+        hashes it in every active bank). <code>soc_lemans_drtm_measure_hlos()</code> runs on the <code>rootvm_init_late</code>
+        event at the last priority, so before the resource manager or the HLOS run. It finds the objects through
+        <code>/chosen</code> of the HLOS device tree, and negotiates FF-A v1.2 with the SPMD first, as Xen's FF-A mediator does.</li>
+      <li><span class="pill p-valid">validates:</span> closes locality 2 and <b>panics if the close fails</b> or the firmware
+        lacks <code>DRTM_CLOSE_LOCALITY</code>; then requires the endpoint to <b>refuse</b> a further measurement, and panics
+        otherwise. A malformed HLOS device tree, or a boot object outside RAM, also panics. A failed measurement is logged and
+        locality 2 still closed, leaving PCR&nbsp;19 short of the HLOS for a verifier to see; a locality 2 that was never open
+        (no dynamic launch) is logged.</li>
+      <li><span class="pill p-tpm">TPM:</span> FF-A direct requests from source ID 0 to OP-TEE <code>0x8100</code>, 32 bytes
+        of event data each. PCR 19 describes <b>the HLOS only</b>, the one VM there is.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>gunyah/resource-manager: the root VM</h3>
+    <p><b>Role:</b> builds the HLOS VM; measures nothing; has no TPM access.</p>
+    <ul>
+      <li>Creates the HLOS from the device tree in <code>dlme.img</code>: all the free RAM less the carve-out, identity mapped;
+        the SoC's MMIO below 4&nbsp;GiB as Device memory; SPIs up to 991 passed through (992 and up are its virtual IRQs);
+        the HLOS as the SError (RAS) handler; Arm PV time for stolen time.</li>
+      <li>Runs after Gunyah has measured the HLOS and closed locality&nbsp;2, and is itself part of <code>dlme.img</code>, so
+        PCR&nbsp;18.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>linux: the HLOS (EL1)</h3>
+    <p><b>Role:</b> runtime TPM user and the point where measurements are read back.</p>
+    <ul>
+      <li><span class="pill p-tpm">TPM:</span> the <code>tpm_optee</code> transport core + a discrete-TPM driver bind to
+        the <code>dtpm_mediator</code> PTA over FF-A (endpoint&nbsp;0, through Gunyah's pass-through) and present a standard TPM2 chardev. Submits at a
+        TIS locality (default 0; debugfs <code>locality</code> knob).</li>
+      <li><span class="pill p-valid">validates (operator, by hand today):</span> reads PCR&nbsp;17/18/19 from
+        <code>/sys/class/tpm/tpm0/</code> in both banks and compares them to the build's <code>dlme-pcr.txt</code>.</li>
+      <li>The mediator PTA takes kernel sessions only; user space reaches the TPM through <code>/dev/tpm0</code>. DT reserves the SPI pins
+        (GPIO&nbsp;86-89) and disables the OP-TEE-owned SPI engine so Linux never touches it.</li>
+    </ul>
+  </div>
+
+  <div class="card" style="background:#f6f8fa;">
+    <h3>Trust boundary, stated plainly</h3>
+    <p>DRTM gives you a <b>measured</b> chain rooted at EL3, with device DMA blocked during the launch, recorded in a
+    TPM the normal world cannot forge into. It does <b>not</b> verify a signature over Gunyah or the HLOS before running
+    them. The measurements only mean something once step&nbsp;④ compares them against the expected
+    <code>dlme-pcr.txt</code>; today only the manual HLOS check (local enforcement or remote attestation is future work).
+A mismatch is how a tampered DLME is
+    caught, <em>after</em> the fact, not before.</p>
+  </div>
+
+</div>
+
+  <h2 id="drtm">DRTM: where it stands</h2>
+  <p>The target follows the tboot model: the DCE measures the DLME into PCR 17/18 at locality 4 through the secure-world dTPM, and Gunyah measures the HLOS at locality 2 into PCR 19. The firmware rows are shared with the Xen branch and were proven there.</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Piece</th><th>State</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>dTPM in OP-TEE, locality 4 refused to the normal world</td><td><span class="tag g">done</span></td><td>The tpm2 tests pass from dom0 under Xen. Under Gunyah the HLOS has <code>/dev/tpm0</code> and <code>/dev/tpmrm0</code> and reads the PCRs; the tpm2 tests have not been run.</td></tr>
+      <tr><td>Gunyah + HLOS + OP-TEE over FF-A</td><td><span class="tag g">done</span></td><td>On the board: eight cores, Linux reaches OP-TEE over FF-A (<code>optee: initialized driver</code>), Buildroot login. OP-TEE xtest has not been run under Gunyah.</td></tr>
+      <tr><td>DEN0113 service in BL31 (version, features, set/get error, launch)</td><td><span class="tag g">done</span></td><td>Exercised from U-Boot (test build, see <a href="#scenario">below</a>); unaligned parameters and a DLME in a secure carveout are refused.</td></tr>
+      <tr><td>DMA protection during launch</td><td><span class="tag g">done</span></td><td>All non-secure SMMU-500 streams fault until the DLME takes over; a UFS doorbell from the DLME faults on the apps SMMU. The interrupt-controller (GIC LPI/ITS) path is not covered (gap&nbsp;6).</td></tr>
+      <tr><td>DRTM error record across reset</td><td><span class="tag g">done</span></td><td>Kept in a PMIC SDAM slot; U-Boot's boot command reads it with <code>drtm info</code>.</td></tr>
+      <tr><td>BL31 to OP-TEE measurement path (SPMD to SPMC direct message), normal-world firewall on the TPM</td><td><span class="tag g">done</span></td><td>The D-RTM PCRs are extended at locality 4 through OP-TEE; with <code>QTI_SECURE_DTPM=1</code> the dTPM SPI engine and pads are secure only.</td></tr>
+      <tr><td>U-Boot launch preamble (<code>DRTM_DYNAMIC_LAUNCH</code> from U-Boot)</td><td><span class="tag g">done</span></td><td>The default boot command (<a href="#launch">below</a>).</td></tr>
+      <tr><td>Gunyah as the DLME (HLOS measurement, locality 2 closed)</td><td><span class="tag g">done</span></td><td><code>dlme.img</code>, built by <code>make all</code>; Gunyah measures the HLOS into PCR 19, and the PCRs match <code>dlme-pcr.txt</code> (<a href="#verify">below</a>).</td></tr>
+      <tr><td>Firewalled dTPM bus under Gunyah (<code>QTI_SECURE_DTPM=1</code>)</td><td><span class="tag b">untested</span></td><td>The EVK run used the default, <code>QTI_SECURE_DTPM=0</code>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<h2 id="nextsteps">Next steps and missing features</h2>
+<p>
+What exists today is a solid <strong>measured-launch foundation</strong>: a correctly-owned TPM, a real device-memory
+lockdown during the launch, and a fresh root of trust rooted at EL3. What is largely <em>unbuilt</em> is the
+<strong>consume side</strong>: nothing on the board yet <em>acts</em> on the measurements, and the static firmware
+before the launch is measured nowhere. The gaps below are ordered roughly by how much they limit real-world use.
+</p>
+
+<h3>Why U-Boot does not use the TPM, and whether it should</h3>
+<p>Three independent reasons keep U-Boot off the TPM, any one of them sufficient:</p>
+<ul>
+<li><b>No transport.</b> U-Boot's OP-TEE driver speaks only the Secure Monitor Call interface; OP-TEE here is the
+  FF-A secure partition manager, and U-Boot has no FF-A client, so the two cannot talk (console:
+  <code>OP-TEE api uid mismatch</code>).</li>
+<li><b>Firewall.</b> With the TPM-bus firewall on, the serial engine and pins are secure-only; any normal-world access
+  to them faults. U-Boot is physically walled off from the chip.</li>
+<li><b>Design intent.</b> U-Boot is normal-world code whose only job is to <em>request</em> the launch. DRTM exists
+  precisely to make the measured environment independent of the bootloader that launched it, so measuring anything
+  from U-Boot would reintroduce the dependency DRTM removes.</li>
+</ul>
+<p>
+<strong>Should it? For this model, no; and keeping it out is correct.</strong> Giving U-Boot TPM access would mean
+either adding an FF-A client to it or relaxing the firewall; both widen the attack surface and contradict "the secure
+world owns the chip," while buying nothing, since U-Boot is unverified (test-signed) code that DRTM is designed to
+distrust. The <em>only</em> reason to wire U-Boot to the TPM would be to add a <strong>separate</strong> Static Root of
+Trust for Measurement (populate PCRs 0-7 so the early firmware is itself attestable, or seal a U-Boot-stage secret):
+a different feature, not a fix to DRTM. The current "U-Boot touches nothing" is the right call; the work to do is
+below.
+</p>
+
+<h3>Gaps in the current chain</h3>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>#</th><th>Gap</th><th>What is missing today</th><th>Consequence</th><th>Priority (my assessment)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Measurement without enforcement</td>
+  <td>Nothing on the board acts on the PCRs: no secret sealed to PCR 17/18/19, no policy that halts on a bad value. The DCE measures <code>dlme.img</code> and runs it regardless.</td>
+  <td>A tampered DLME still boots all the way to the HLOS; detection is entirely off-board.</td>
+  <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
+<tr><td>2</td><td>No attestation plumbing</td>
+  <td>No Attestation/Endorsement Key provisioning, no TPM quote, no verifier integration in-tree. The LAVA job boots to the login and prints the PCRs; it does not diff them against <code>dlme-pcr.txt</code>.</td>
+  <td>The one backstop for gap&nbsp;1 (remote attestation) is aspirational, not wired in.</td>
+  <td><span style="color:#b23b2e;font-weight:700;">High</span></td></tr>
+<tr><td>3</td><td>No event log</td>
+  <td>BL31 writes the DRTM event log into the DLME data, but nothing hands it to the HLOS (and OP-TEE's <code>CFG_CORE_TPM_EVENT_LOG</code> is off); a verifier gets only final PCR values, not the sequence of events.</td>
+  <td>A mismatch cannot be walked back to the offending event, and standard attestation tooling that replays a log does not apply.</td>
+  <td><span style="color:#c2721a;font-weight:700;">Med-High</span></td></tr>
+<tr><td>4</td><td>No Static Root of Trust for Measurement</td>
+  <td>PCRs 0-7 are unused; the pre-launch firmware (XBL, U-Boot SPL, BL31, OP-TEE itself) is measured nowhere.</td>
+  <td>DRTM re-roots at EL3 by design, but the integrity of the firmware <em>doing</em> the launch is attested by nothing on this board.</td>
+  <td><span style="color:#9a560f;font-weight:700;">Med (by design)</span></td></tr>
+<tr><td>5</td><td>Provisional persistent-error slot</td>
+  <td>The DRTM error code lives in a PMIC scratch-memory slot (<code>0x70b8-0x70bf</code>) the firmware itself calls provisional, adjacent to boot-firmware-owned range, allocation not guaranteed.</td>
+  <td>The remediation / anti-replay state sits on unreserved storage and could collide with firmware use.</td>
+  <td><span style="color:#c2721a;font-weight:700;">Med</span></td></tr>
+<tr><td>6</td><td>Device-memory lockdown has a known hole</td>
+  <td>BL31 aborts all non-secure System MMU streams for the launch but does <em>not</em> restrict Generic Interrupt Controller LPI/ITS table accesses ("as on every DRTM platform today").</td>
+  <td>An interrupt-translation path remains a potential device route into memory during the launch.</td>
+  <td><span style="color:#c2721a;font-weight:700;">Med</span></td></tr>
+<tr><td>7</td><td>One VM, measured as a whole</td>
+  <td>PCR&nbsp;19 covers the HLOS kernel, initial RAM filesystem and command line. The HLOS takes all the free RAM, so there is no memory for other VMs, and none would be measured.</td>
+  <td>Gunyah's VM isolation is not used beyond the hypervisor's own carve-out.</td>
+  <td><span style="color:#9a560f;font-weight:700;">Med</span></td></tr>
+<tr><td>8</td><td>No anti-rollback</td>
+  <td>Nothing binds the measured set to fuses or a monotonic counter.</td>
+  <td>A downgrade to an older but validly-measured DLME is not stopped locally; only a verifier tracking the current version would catch it.</td>
+  <td><span style="color:#9a560f;font-weight:700;">Med</span></td></tr>
+<tr><td>9</td><td>Coarse runtime TPM policy</td>
+  <td>Once the HLOS holds the TPM character device, any kernel-side code, and user space through <code>/dev/tpm0</code>, can submit raw TPM2 commands at locality&nbsp;0. The mediator polices which FF-A endpoint (0 or 1) and reserves locality&nbsp;4, but nothing below that.</td>
+  <td>No command-level restriction on what the normal world may do with the chip at runtime.</td>
+  <td><span style="color:#2e7d46;font-weight:700;">Low-Med</span></td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="gunyahlimits">Limits of the Gunyah DLME</h3>
+<p>On top of the chain's gaps, these follow from how the Gunyah port sets up the HLOS. Most mirror dom0 under Xen.</p>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Limit</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>FF-A memory sharing is not checked</td><td>Gunyah passes the HLOS's FF-A calls through without checking memory ownership on the sharing calls. The HLOS is trusted with them, as dom0 is under Xen's mediator.</td></tr>
+<tr><td>Device DMA is not confined</td><td>The HLOS drives the SMMUs, so after the launch device DMA is not kept away from the carve-out. This matches dom0 under Xen.</td></tr>
+<tr><td>Trace units</td><td>The HLOS can reach the per-core ETMs; Gunyah's <code>vetm_null</code> only covers other VMs.</td></tr>
+<tr><td>No relaunch</td><td>The DRTM SMCs are not forwarded from the HLOS, so it cannot launch again.</td></tr>
+<tr><td>No idle states</td><td>Gunyah's lemans platform offers no PSCI power-down states, so the HLOS boots with <code>cpuidle.off=1</code>.</td></tr>
+<tr><td>The memory map is in three places</td><td><code>DLME_BANKS</code> is in <code>lemans.mk</code> and in Gunyah's <code>soc_lemans/src/boot.c</code>; the carve-out base in <code>lemans.mk</code> and both <code>config/platform/lemans.conf</code>. A board with another memory size needs all of them changed.</td></tr>
+<tr><td>HLOS device tree size</td><td>Must stay under 1&nbsp;MiB (<code>PLATFORM_HLOS_DT_MAX_SIZE</code>); the EVK's is about 200&nbsp;KiB. <code>mkdlme-gunyah.py</code> only checks that it fits below the kernel.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout key"><span class="ct">The headline</span>The hard parts (owning the chip correctly, blocking device DMA bar the interrupt-controller path (gap&nbsp;6), re-rooting at EL3, recording
+a replayable PCR set) are in place. The missing work is mostly on the <em>consume</em> side (gaps 1-3): make the board
+<em>act</em> on a bad measurement (sealing / local policy), and ship real attestation (keys, a quote, an event log,
+and a verifier that holds <code>dlme-pcr.txt</code>). Static-firmware measurement (gap&nbsp;4) is a deliberate scope
+choice, not an oversight.
+</div>
+
+  <h2 id="scenario">The validated DRTM scenario</h2>
+  <p>The first proof on the board (2026-11-10, before the launch became the default boot) covered the DCE half of the launch: BL31 answers the DEN0113 calls, refuses malformed launches, turns on DMA protection and enters a DLME at NS-EL2 with every non-secure DMA stream blocked. The run below (on <code>rb8-hyd-02</code>) uses this branch's TF-A and OP-TEE with a test U-Boot whose preboot issues the DRTM SMCs, and a small test DLME that reports what it sees; neither test piece is built by this branch.</p>
+  <ol class="steps">
+    <li><h4>Cold boot</h4>BL31 sets up the DRTM service next to the SPMD; OP-TEE starts as the S-EL1 SPMC. AOP, SAIL and CPUCP are DMA-capable but trusted (non-host platforms). The GPU SMMU is only engaged when GPU CX is on; at this point it is off.
+<pre><code>NOTICE:  BL31: v2.15.0(release):QCDFP-261110-3044
+INFO:    DRTM service setup
+WARNING: DRTM: the platform includes trusted DMA-capable devices (non-host platforms)
+INFO:    DRTM: GPU CX off (GDSCR 0x22f001), GPU SMMU not engaged
+I/TC: OP-TEE version: QCDFP-261110-3044 ...</code></pre></li>
+    <li><h4>Discovery and the error record</h4>From U-Boot: <code>DRTM_VERSION</code>, <code>DRTM_FEATURES</code> (TPM, minimum memory, DMA protection, boot PE, TCB hashes, DLME image authentication), then <code>DRTM_SET_ERROR</code> and <code>DRTM_GET_ERROR</code> round trip.</li>
+    <li><h4>Malformed launches are refused</h4><code>DRTM_DYNAMIC_LAUNCH</code> with a parameter block that is not 4 KiB aligned, and with a DLME placed inside secure memory, both fail without touching the SMMUs.
+<pre><code>ERROR:   DRTM: parameters structure is not 4-KiB-aligned
+ERROR:   DRTM: DLME region lies within secure memory</code></pre></li>
+    <li><h4>DMA protection</h4>On a valid launch BL31 puts both SMMU-500 instances into abort-all: every stream mapping group of the apps SMMU (224) and of the PCIe SMMU (64) is handed to the non-secure side with client bypass off and unmatched streams faulting (NSCR0 <code>CLIENTPD</code> cleared, <code>USFCFG</code> set). The DLME has to program the SMMUs before any device can reach memory again.
+<pre><code>INFO:    SMMUv2 @0x15000000: 224 of 224 stream mapping groups Non-secure, NSCR0 0x290400
+INFO:    SMMUv2 @0x15200000: 64 of 64 stream mapping groups Non-secure, NSCR0 0x240400</code></pre></li>
+    <li><h4>DLME entry</h4>The DLME starts at NS-EL2 (<code>CurrentEL</code> 0x8) with <code>x0</code> pointing at the DLME data (header version 1) and finds the SMMUs as BL31 left them, with no fault recorded.
+<pre><code>DLME_START QCDFP-261110-3044 x0=0x00000000e0100000 x1=0x0000000000100000 CurrentEL=0x0000000000000008</code></pre></li>
+    <li><h4>A DMA attempt is blocked</h4>The DLME rings the UFS host controller doorbell with a transfer request. The UFS DMA never reaches memory: the apps SMMU records an unidentified stream fault (<code>GFSR</code> 0x80000002) for stream ID 0x100, the UFS controller.
+<pre><code>DLME_APPS_FAULT_AFTER_UFS GFSR,GFSYNR0,GFSYNR1,GFAR 0x0000000080000002 0x0000000000000000 0x0000000000000100 0x0000000f536cb800
+DLME_DONE QCDFP-261110-3044</code></pre></li>
+  </ol>
+  <div class="callout key"><span class="ct">Shared with the Xen branch</span>This run proved the DCE half, which Gunyah does not change: the same TF-A, OP-TEE and U-Boot pins. Under Xen, a run on <code>rb8-hyd-03</code> also passed the tpm2 tests from dom0, OP-TEE xtest and the Xen tests; under Gunyah, only the boot below has been run.</div>
+
+  <h3 id="bringup">Bringing Gunyah up on the EVK</h3>
+  <p>The first LAVA runs of the Gunyah DLME failed in Gunyah; each fix is in <code>gunyah/hyp</code>:</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Job</th><th>Failure</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>729415</td><td><code>No spectre-BHB mitigation registered for unknown core</code>: the cores are Cortex-A78C (MIDR 0x410fd4b2), which the <code>cortex-a78</code> arch config does not list.</td><td>A <code>cortex-a78ae</code> arch config with the A78, A78AE and A78C core IDs; Gunyah logs each core's MIDR first.</td></tr>
+      <tr><td>729425</td><td><code>SError received on CPU 0</code> then <code>No vCPUs found for SError inject</code> as the HLOS started: without a RAS handler VM, Gunyah aborts on any SError.</td><td>The HLOS, which owns the devices that raise them, is the SError handler (<code>hlos_handles_ras</code>); Gunyah logs where each SError was taken.</td></tr>
+      <tr><td>729433</td><td>The HLOS panicked on an SError in <code>stolen_time_cpu_online</code>: the resource manager placed the PV time page at IPA 0x800000000, inside a range Gunyah mapped to the HLOS as a device.</td><td>The HLOS only gets the real device ranges: the MMIO below 4&nbsp;GiB and the holes in the low DDR.</td></tr>
+      <tr><td>729449</td><td>Boots to the login; the job's <code>tpm2_pcrread</code> call was malformed.</td><td>(The job) the banks are joined with <code>+</code>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Earlier, before the board: the FF-A version negotiation, the command-line read during the measurement, the HLOS system resets passed to the firmware, and a bounded TRNG poll for the boot seed.</p>
+
+  <h2 id="verify">Verification</h2>
+  <p>The default boot, the DRTM launch, in LAVA job 729459: <code>FLASH_LAVA_CONNECT=0 make flash-lava LOCALVERSION=-gunyah</code> runs <code>lemans/lava/flash-lava-gunyah.yaml</code>, which flashes the build, waits for the Buildroot login and reads PCR&nbsp;17&ndash;19. The UART log, shortened:</p>
+<pre><code>DRTM: launching DLME at 0x180000000
+[HYP] CPU 0: MIDR 0x410fd4b2
+[HYP] Hypervisor cold boot, version: gunyah-c0bb82f debug
+[HYP] DRTM: FF-A version 0x10002
+[HYP] DRTM: PCR 19 kernel: 0
+[HYP] DRTM: PCR 19 initrd: 0
+[HYP] DRTM: PCR 19 cmdline: 0
+[HYP] DRTM: TPM locality 2 closed
+[RM]Init completed, disabling UART
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd4b2]
+[    0.008352] arm-pv: using stolen time PV
+[HYP] secondary cpu (1) cold boot   ... up to (7)
+[    4.901925] optee: initialized driver
+buildroot login:</code></pre>
+  <p>Each <code>DRTM: PCR 19</code> line is followed by its SHA-256 digest; <code>0</code> is the endpoint's success. All eight cores come up, OP-TEE is reached over FF-A, <code>/dev/tpm0</code> and <code>/dev/tpmrm0</code> are there, and the six PCRs read on the board are those of the build's <code>dlme-pcr.txt</code>:</p>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>PCR</th><th>SHA-256</th><th>SHA-384</th></tr></thead>
+<tbody>
+<tr><td><b>17</b></td><td><code>D6A93D659AA8C494…</code></td><td><code>E1DF891D91AD7635…</code></td></tr>
+<tr><td><b>18</b></td><td><code>E436011A79591742…</code></td><td><code>A529F4172189DB7B…</code></td></tr>
+<tr><td><b>19</b></td><td><code>E50B26B5778646A2…</code></td><td><code>2477E6B85B095041…</code></td></tr>
+</tbody>
+</table>
+</div>
+  <p>PCR&nbsp;17 is a constant of the platform, the same as under Xen. PCR&nbsp;18 and 19 depend on the build, so compare against the <code>dlme-pcr.txt</code> of yours.</p>
+  <p>These kernel messages also appear under Gunyah, and are expected:</p>
+  <ul>
+    <li><code>ARM FF-A: Notification setup failed -95</code>: OP-TEE offers no FF-A notifications.</li>
+    <li><code>optee: api uid mismatch</code> and <code>probe with driver optee failed with error -22</code>: the SMC-conduit probe is refused (there is no OP-TEE SMC ABI under the SPMD); the driver then binds over FF-A (<code>optee: initialized driver</code>).</li>
+    <li><code>kvm [1]: HYP mode not available</code>: Linux runs at EL1, under Gunyah.</li>
+    <li><code>CPUidle PSCI: Failed to create psci-cpuidle device</code>: <code>cpuidle.off=1</code>.</li>
+  </ul>
+  <p>The missing ath11k, Bluetooth and GPU firmware and <code>regulatory.db</code> come from the rootfs. <code>qcom-ethqos ... cannot attach to PHY</code> (the 2500base-x validation) is not yet explained: the native boot it was compared with never brought eth0 up.</p>
+  <p>On the board:</p>
+<pre><code># the HLOS runs under Gunyah, at EL1
+dmesg | grep -E 'arm-pv|HYP mode'   # stolen time PV; HYP mode not available
+
+# OP-TEE over FF-A, passed through by Gunyah, and the dTPM behind it
+dmesg | grep -i -E 'arm_ffa|optee'
+ls /dev/tpm*
+tpm2_pcrread sha256:17,18,19+sha384:17,18,19</code></pre>
+
+  <h2 id="glossary">Glossary</h2>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Term</th><th>Expansion and meaning</th></tr></thead>
+<tbody>
+<tr><td><b>TPM</b> (TPM2)</td><td>Trusted Platform Module (version 2.0): the security chip holding the PCRs.</td></tr>
+<tr><td><b>PCR</b></td><td>Platform Configuration Register: an append-only (extend-only) hash register inside the TPM.</td></tr>
+<tr><td><b>DRTM</b> / D-RTM</td><td>Dynamic Root of Trust for Measurement: the Arm specification <em>DEN0113</em> implemented here (the x86 counterparts are Intel TXT and AMD SKINIT).</td></tr>
+<tr><td><b>S-RTM</b></td><td>Static Root of Trust for Measurement: measured boot from power-on (would use PCRs 0-7); not done on this board.</td></tr>
+<tr><td><b>DCE</b></td><td>Dynamic Configuration Environment: the EL3 firmware that performs and measures the launch (here TF-A BL31).</td></tr>
+<tr><td><b>DLME</b></td><td>Dynamically Launched Measured Environment: the launched, measured software (here Gunyah).</td></tr>
+<tr><td><b>Gunyah</b></td><td>Qualcomm's open-source type-1 hypervisor (<a href="https://github.com/quic/gunyah-hypervisor">quic/gunyah-hypervisor</a>), here the DLME at EL2.</td></tr>
+<tr><td><b>RM</b> / root VM</td><td>Gunyah's resource manager: the first VM Gunyah starts, which creates the other VMs (here only the HLOS) and gives them memory, devices and interrupts.</td></tr>
+<tr><td><b>HLOS</b></td><td>High-Level Operating System: the Linux VM the resource manager starts, the counterpart of Xen's dom0.</td></tr>
+<tr><td><b>IPA</b></td><td>Intermediate Physical Address: an address in a VM's view of memory, which the hypervisor's stage-2 tables map to a physical one. The HLOS is identity mapped (IPA = PA).</td></tr>
+<tr><td><b>PV time</b></td><td>Arm paravirtualized time: a page through which the hypervisor tells a VM how long its vCPUs were not running (stolen time).</td></tr>
+<tr><td><b>SError</b> / RAS</td><td>System Error, an asynchronous abort, often raised by a device access; Reliability, Availability and Serviceability, the handling of such errors.</td></tr>
+<tr><td><b>EL3 / EL2 / EL1</b></td><td>Arm Exception Levels: EL3 = secure monitor / firmware, EL2 = hypervisor, EL1 = OS kernel. <b>S-EL1</b> = Secure EL1.</td></tr>
+<tr><td><b>TF-A</b></td><td>Trusted Firmware-A: the Arm reference secure firmware; provides <b>BL31</b> (Boot Loader stage 3-1), its EL3 runtime.</td></tr>
+<tr><td><b>OP-TEE</b></td><td>Open Portable Trusted Execution Environment: the secure-world operating system that owns the TPM chip here.</td></tr>
+<tr><td><b>FF-A</b></td><td>Firmware Framework for Arm A-profile: the messaging interface between firmware components / secure partitions.</td></tr>
+<tr><td><b>SPMC / SPMD</b></td><td>Secure Partition Manager Core / Dispatcher: the FF-A manager. OP-TEE is the SPMC (S-EL1); BL31 hosts the SPMD (EL3).</td></tr>
+<tr><td><b>SMC</b></td><td>Secure Monitor Call: the instruction and calling convention used to enter EL3.</td></tr>
+<tr><td><b>LSP</b></td><td>Logical Secure Partition: an FF-A endpoint implemented inside OP-TEE core (the D-RTM measurement endpoint, ID 0x8100).</td></tr>
+<tr><td><b>PTA</b></td><td>Pseudo Trusted Application: an in-core OP-TEE service callable from the normal world (the dTPM mediator).</td></tr>
+<tr><td><b>DMA</b></td><td>Direct Memory Access: a device reading/writing memory without the CPU; what the launch must block.</td></tr>
+<tr><td><b>SMMU</b></td><td>System Memory Management Unit: the Arm input/output MMU that gates device DMA (SMMU-500 is the implementation here).</td></tr>
+<tr><td><b>SPI</b></td><td>Serial Peripheral Interface: the bus the discrete TPM sits on.</td></tr>
+<tr><td><b>TIS / TCG PTP</b></td><td>TPM Interface Specification / Trusted Computing Group Platform TPM Profile: the register and locality protocol used over SPI.</td></tr>
+<tr><td><b>dTPM</b></td><td>discrete TPM: a real TPM chip (as opposed to a firmware TPM emulated in software).</td></tr>
+<tr><td><b>QUP / SE</b></td><td>Qualcomm Universal Peripheral / Serial Engine: the configurable serial controller; <b>SE2</b> is serial engine 2, wired to the TPM.</td></tr>
+<tr><td><b>TLMM / GPIO</b></td><td>Top-Level Mode Multiplexer (Qualcomm pin controller) / General-Purpose Input-Output pin.</td></tr>
+<tr><td><b>XPU</b></td><td>eXtended Protection Unit: a Qualcomm programmable address/peripheral firewall, used to make the TPM bus secure-only.</td></tr>
+<tr><td><b>NS</b></td><td>Non-Secure: the normal world (U-Boot, Gunyah, Linux), as opposed to the secure world.</td></tr>
+<tr><td><b>DID_VID</b></td><td>Device ID / Vendor ID: the TPM's identity register, read to confirm the chip is present.</td></tr>
+<tr><td><b>SHA-256 / SHA-384</b></td><td>Secure Hash Algorithm digest sizes: the two PCR banks kept active in parallel.</td></tr>
+<tr><td><b>SoC</b></td><td>System on Chip: the Lemans / QCS9100 application processor.</td></tr>
+<tr><td><b>DTS / DTB</b></td><td>Device Tree Source / Blob: the hardware description; the HLOS device tree in <code>dlme.img</code> describes the HLOS VM to the resource manager and to Linux.</td></tr>
+<tr><td><b>ACPI</b></td><td>Advanced Configuration and Power Interface: firmware description tables; an alternative to device tree (an ACPI boot is not supported here).</td></tr>
+<tr><td><b>LMB</b></td><td>Logical Memory Block: U-Boot's memory-reservation allocator, checked before the launch.</td></tr>
+<tr><td><b>GIC / LPI / ITS</b></td><td>Generic Interrupt Controller / Locality-specific Peripheral Interrupt / Interrupt Translation Service: an interrupt path whose memory accesses the launch does not restrict.</td></tr>
+<tr><td><b>PMIC / SDAM</b></td><td>Power Management Integrated Circuit / Shared Data Access Memory: scratch storage in the PMIC, used for the persistent DRTM error code.</td></tr>
+<tr><td><b>AK / EK</b></td><td>Attestation Key / Endorsement Key: TPM keys a remote verifier would use to trust a quote; not provisioned here.</td></tr>
+<tr><td><b>EDL / qdl</b></td><td>Emergency Download mode / the USB flashing tool used to write images to the board.</td></tr>
+<tr><td><b>EFI / ESP</b></td><td>Extensible Firmware Interface / EFI System Partition: the FAT partition that carries <code>dlme.img</code>.</td></tr>
+<tr><td><b>Locality</b></td><td>TPM access level. PCR 17 and 18 are reset only from locality 4 and cannot be extended from locality 0 or 1; PCR 19 is extended from locality 2, the DLME's own measurements.</td></tr>
+</tbody>
+</table>
+</div>
+
+  <div class="rtd-prevnext">
+    <a href="index.html">← Back to index</a>
+    <span class="spacer"></span>
+    <a href="devel_lemans_security_dtpm_drtm.html">dTPM + DRTM with Xen →</a>
+  </div>
+
+  </div><!-- /.drtm -->
+
+</main>
+<script src="_rtd.js"></script>
+</body>
+</html>
