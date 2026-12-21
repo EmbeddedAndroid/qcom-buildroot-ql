@@ -99,8 +99,8 @@ for _ in $(seq 1 "$POLL_MAX"); do
   sleep "$POLL_SECONDS"
 done
 if [ -z "$HEALTH" ]; then
-  echo "WARNING: job $JOB_ID still running; see $LAVA_URL/scheduler/job/$JOB_ID" >&2
-  exit 0
+  echo "ERROR: job $JOB_ID not finished after $POLL_MAX polls; see $LAVA_URL/scheduler/job/$JOB_ID" >&2
+  exit 1
 fi
 
 # Health Complete only means the job ran to the end, not that every case passed.
