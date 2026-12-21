@@ -358,6 +358,7 @@ make -j8 all         <span class="cmt"># linux-firmware is fetched automatically
     <button class="tab-btn active" data-panel="buildroot">Buildroot<span class="hint">manifest · local or remote</span></button>
     <button class="tab-btn" data-panel="drtm">dTPM + DRTM<span class="hint">dtpm-drtm branch</span></button>
     <button class="tab-btn" data-panel="gunyah">DRTM + Gunyah<span class="hint">dtpm-drtm-gunyah branch</span></button>
+    <button class="tab-btn" data-panel="hyp-gunyah">Gunyah<span class="hint">hyp/gunyah branch</span></button>
     <button class="tab-btn" data-panel="yocto">Yocto<span class="hint">stock BSP · local only</span></button>
     <button class="tab-btn" data-panel="kernel-on-yocto">Kernel on Yocto<span class="hint">local only</span></button>
   </div>
@@ -639,6 +640,45 @@ tpm2_pcrread sha256:17,18,19+sha384:17,18,19</pre>
     </div>
 
   </div><!-- /panel #gunyah -->
+
+  <!-- ═══════════════════ FLOW · GUNYAH HYPERVISOR BRANCH ═══════════════════ -->
+  <div class="panel" id="hyp-gunyah">
+
+    <div class="section-head">
+      <h2>Build and flash the Gunyah branch</h2>
+      <p>
+        Instead of steps 1 to 4, in a new sandbox, on
+        <code>features/lemans/hyp/gunyah</code>. U-Boot boots the Gunyah hypervisor
+        from <code>boot.scr</code> on the ESP; Gunyah holds EL2 and boots Linux at EL1.
+        The first build downloads and builds Gunyah's LLVM toolchain
+        into <code>toolchains/gunyah</code> (about 12&nbsp;GB).
+        See <a href="devel_lemans_hyp_gunyah.html">Gunyah hypervisor</a>.
+      </p>
+    </div>
+
+    <div class="iter">
+      <div>
+        <div class="label">Build and flash</div>
+<pre>mkdir sandbox.lemans-hyp-gunyah &amp;&amp; cd sandbox.lemans-hyp-gunyah
+repo init -u <span class="accent">https://github.com/qualcomm-linux/qcom-buildroot</span> -b <span class="accent">features/lemans/hyp/gunyah</span> -m manifests/lemans.xml
+repo sync -j4 --no-clone-bundle
+cd build
+make -j8 toolchains
+make -j8 all                     <span class="cmt"># builds Gunyah; efi.bin carries gunyah.img</span>
+make bootimage
+make fetch-blobs
+make flash-bootimage
+make flash-uki</pre>
+      </div>
+
+      <div>
+        <div class="label">Check on the board that Linux runs under Gunyah</div>
+<pre><span class="cmt"># Linux at EL1 with Gunyah's PV time, OP-TEE over FF-A</span>
+dmesg | grep -E 'arm-pv|HYP mode|optee'</pre>
+      </div>
+    </div>
+
+  </div><!-- /panel #hyp-gunyah -->
 
   <!-- ═══════════════════ FLOW 2 · YOCTO (stock BSP) ═══════════════════ -->
   <div class="panel" id="yocto">

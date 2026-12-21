@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gunyah hypervisor: OP-TEE on Qualcomm Lemans</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_rtd.css">
+<style>
+  /* Component styles ported from the dTPM page and mapped
+     onto the RTD theme palette. */
+  .drtm {
+    --surface:#f6f7f9; --surface2:#eef0f4; --text:#404040; --muted:#5c636e;
+    --border:#e1e4e5; --accent:#2980b9; --accent-soft:#e7f2fa;
+    --good:#1a7f4b; --good-soft:#e3f3ea; --bad:#c0392b; --bad-soft:#fbe9e7;
+    --warn:#b7791f; --warn-soft:#fff3dc;
+    --mono:'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  .drtm .lede { color: var(--muted); font-size: 1.02rem; margin: .2rem 0 1.1rem; }
+  .drtm .fig { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin: 20px 0; }
+  .drtm .fig figcaption { color: var(--muted); font-size: .85rem; margin-top: 12px; text-align: center; }
+  .drtm .fig svg { display: block; width: 100%; height: auto; }
+  .drtm .tbl-scroll { overflow-x: auto; }
+  .drtm table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: .9rem; }
+  .drtm th, .drtm td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .drtm th { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--surface); }
+  .drtm tbody tr:hover { background: var(--surface); }
+  .drtm td code { white-space: nowrap; }
+  .drtm .callout { border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px; padding: 14px 18px; margin: 18px 0; background: var(--surface); }
+  .drtm .callout .ct { font-weight: 650; margin-bottom: 4px; display: block; }
+  .drtm .callout.key { border-left-color: var(--accent); background: var(--accent-soft); }
+  .drtm .callout.good { border-left-color: var(--good); background: var(--good-soft); }
+  .drtm .callout.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .drtm .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+  .drtm .mono-val { font-family: var(--mono); font-weight: 650; }
+  .drtm .tag { font-family: var(--mono); font-size: .76rem; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--border); white-space: nowrap; }
+  .drtm .tag.g { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .drtm .tag.b { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .drtm .grid2 { display: grid; gap: 16px; }
+  @media (min-width: 680px) { .drtm .grid2 { grid-template-columns: 1fr 1fr; } }
+  .drtm .steps { counter-reset: step; list-style: none; padding: 0; margin: 18px 0; }
+  .drtm .steps li { position: relative; padding: 2px 0 16px 46px; border-left: 2px solid var(--border); margin-left: 16px; }
+  .drtm .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: -17px; top: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .9rem; }
+  .drtm .steps li:last-child { border-left-color: transparent; }
+  .drtm .steps li h4 { margin: 2px 0 4px; font-size: 1rem; }
+  .drtm .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; background: #fff; }
+  .drtm .card h3 { margin-top: 2px; }
+  .drtm .pill { display: inline-block; font-size: .72rem; font-weight: 700; padding: .08em .5em; border-radius: 10px; border: 1px solid; vertical-align: middle; }
+  .drtm .p-meas { color: #1d4ed8; border-color: #1d4ed8; background: #eef3ff; }
+  .drtm .p-valid { color: #9a560f; border-color: #c2721a; background: #fdf3e6; }
+  .drtm .p-tpm { color: #1f7a50; border-color: #2e9e6b; background: #eaf6ef; }
+  .drtm .legend { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
+  .drtm .legend span { display: inline-flex; align-items: center; gap: .4rem; }
+  .drtm .legend i { width: 26px; height: 0; border-top-width: 3px; border-top-style: solid; display: inline-block; }
+  .drtm .legend i.sq { width: 14px; height: 14px; border: 0; border-radius: 3px; }
+</style>
+</head>
+<body class="rtd" data-page="drtm">
+<main class="rtd-doc">
+
+  <div class="rtd-breadcrumb">
+    <a href="index.html">OP-TEE on Qualcomm Lemans</a>
+    <span class="sep">›</span>
+    <a href="index.html#dev-branches">Development Branches</a>
+    <span class="sep">›</span>
+    Gunyah hypervisor
+  </div>
+
+  <div class="drtm">
+
+  <h1>Gunyah hypervisor</h1>
+  <p class="lede">The open boot firmware of <code>main</code> (U-Boot SPL, TF-A BL31, OP-TEE and U-Boot proper) with the open-source <a href="https://github.com/quic/gunyah-hypervisor">Gunyah hypervisor</a> added to the boot chain. U-Boot boots Gunyah and its resource manager at EL2, and Gunyah boots Linux as its HLOS VM, at EL1. OP-TEE is the FF-A S-EL1 SPMC, which Linux reaches through Gunyah. The branch has no dTPM and no DRTM: it is the plain Gunyah boot, to the Buildroot shell.</p>
+
+  <div class="rtd-note">
+    <strong>Branch:</strong> <code>features/lemans/hyp/gunyah</code> of
+    <a href="https://github.com/qualcomm-linux/qcom-buildroot/tree/features/lemans/hyp/gunyah">qcom-buildroot</a>,
+    the development branch. Its <code>manifests/lemans.xml</code> keeps the Linux, U-Boot and OP-TEE pins of <code>main</code>, and takes TF-A and the Gunyah trees from <a href="https://github.com/ldts">github.com/ldts</a>. <code>build/</code> follows this branch. The branch's <code>lemans/gunyah/README.md</code> is the reference for the Gunyah side.
+  </div>
+
+  <h2 id="building">Building it</h2>
+  <p>The <a href="quick-start.html">Quick Start</a>, <strong>Gunyah</strong> tab: the same steps as <code>main</code>, on this branch. <code>make all</code> (through <code>uki</code>) runs the Gunyah steps after the kernel and the rootfs:</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Target</th><th>Does</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><td><code>gunyah-toolchain</code></td><td>Runs <code>lemans/gunyah/build-toolchain.sh</code>, which builds what is missing (<code>gunyah</code> runs it first).</td><td><code>toolchains/gunyah/{llvm,sysroot,venv}</code></td></tr>
+      <tr><td><code>gunyah</code></td><td>Builds the hypervisor (<code>platform=lemans featureset=gunyah-baseline quality=$(GUNYAH_QUALITY)</code>), the resource manager and the C runtime out of tree, and packages them.</td><td><code>out/gunyah/hypvm.bin</code></td></tr>
+      <tr><td><code>gunyah-img</code></td><td>Packs <code>gunyah.img</code> with <code>lemans/gunyah/mkgunyah.py</code>, and copies it to <code>efi.bin</code> with <code>boot.scr</code>, the U-Boot script that boots it.</td><td><code>lemans/output/gunyah.img</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout key"><span class="ct">Gunyah's toolchain</span>Gunyah is built with LLVM, not with the GCC of <code>make toolchains</code>. <code>build-toolchain.sh</code> follows gunyah-support-scripts but takes the LLVM release binaries (<code>LLVM_VERSION</code>, default 22.1.0) instead of building LLVM. It adds a musl v1.1.24 libc (built with the aarch64 GCC), the aarch64 compiler-rt builtins, a sysroot with libfdt v1.6.1 and the QCBOR v1.2 decoder patched for Gunyah, and a Python venv with lark-parser, CT3 and pyelftools. The first build downloads and builds it into <code>toolchains/gunyah</code> (about 12&nbsp;GB). Host tools: <code>cmake</code>, <code>ninja</code>, <code>curl</code>, <code>python3-venv</code>, <code>dtc</code> and <code>fdtput</code>.</div>
+  <p><code>GUNYAH_QUALITY=debug</code> (the default) keeps Gunyah's log on the UART. <code>GUNYAH_HLOS_CMDLINE</code> is the Linux command line under Gunyah. <code>GUNYAH_PATH</code>, <code>GUNYAH_RM_PATH</code>, <code>GUNYAH_CRT_PATH</code> and <code>GUNYAH_SUPPORT_PATH</code> override the tree paths.</p>
+
+  <h2 id="trees">Trees</h2>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Project</th><th>Branch</th><th>What it carries</th></tr></thead>
+    <tbody>
+      <tr><td><strong>arm-trusted-firmware</strong></td><td><a href="https://github.com/ldts/arm-trusted-firmware/tree/features/lemans/hyp/gunyah">ldts · features/lemans/hyp/gunyah</a></td><td>The <code>qcom-next</code> pin of <code>main</code> plus three commits: the EL3 interrupt owner split out and the lemans FF-A/SPMD support with OP-TEE as the S-EL1 SPMC (Amirreza Zarrabi), and the SPMC manifest built into BL31 (Tyler Baker), since U-Boot SPL replaces BL2 and nothing else passes it.</td></tr>
+      <tr><td><strong>gunyah/hyp</strong></td><td><a href="https://github.com/ldts/gunyah-hypervisor/tree/to-up/platform/lemans">ldts · to-up/platform/lemans</a></td><td>gunyah-hypervisor with the <code>soc_lemans</code> platform: the 8-bank DDR map, GIC-600 with ITS, the polled GENI debug UART, the SoC TRNG for the boot seed, the carve-out at 0x180000000, the root VM SPI cap, and the pass-through of the HLOS's SiP (Qualcomm SCM) and FF-A calls.</td></tr>
+      <tr><td><strong>gunyah/resource-manager</strong></td><td><a href="https://github.com/ldts/gunyah-resource-manager/tree/to-up/platform/lemans">ldts · to-up/platform/lemans</a></td><td>gunyah-resource-manager with the <code>lemans</code> platform: a GENI UART driver for its console, all the free RAM less the carve-out given to the HLOS identity mapped, and room for the Lemans HLOS device tree.</td></tr>
+      <tr><td><strong>gunyah/musl-c-runtime</strong>, <strong>gunyah/support-scripts</strong></td><td><a href="https://github.com/ldts/gunyah-c-runtime/tree/develop">ldts · develop</a>, <a href="https://github.com/ldts/gunyah-support-scripts/tree/develop">ldts · develop</a></td><td>As released: the resource manager's C runtime, and the toolchain recipe whose QCBOR patch <code>build-toolchain.sh</code> applies.</td></tr>
+      <tr><td><strong>linux</strong>, <strong>u-boot</strong>, <strong>optee_os</strong></td><td>as on <code>main</code></td><td>Unchanged. <code>lemans.mk</code> builds OP-TEE with <code>CFG_CORE_SEL1_SPMC=y</code> and Linux with <code>ARM_FFA_TRANSPORT</code>, and no longer applies the patches that added the <code>linaro,optee-tz</code> SMC node to the Linux and U-Boot device trees.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Compiled from the trees at TF-A <code>063d0b922</code>, OP-TEE <code>9bcaec96e</code>, U-Boot <code>3902cb4183e</code>, Linux <code>9226b9815</code>, gunyah-hypervisor <code>ebd09b3</code> and gunyah-resource-manager <code>c29eedd</code>.</p>
+
+  <h2 id="boot">The boot</h2>
+  <p>Up to U-Boot proper, the boot is the one of <code>main</code>. U-Boot's <code>bootflow scan</code> then finds <code>boot.scr</code> on the ESP instead of an EFI application. The script loads <code>gunyah.img</code> to 0x180000000 and starts it with <code>booti</code>.</p>
+<pre><code>XBL → U-Boot SPL → TF-A BL31 (SPMD) → OP-TEE (S-EL1 SPMC) → U-Boot proper (EL2)
+  → bootflow scan: boot.scr on the ESP → booti gunyah.img
+    → Gunyah (EL2) → resource manager (root VM) → Linux HLOS (EL1)</code></pre>
+  <ul>
+    <li><strong>No <code>EFI/BOOT/bootaa64.efi</code>.</strong> <code>bootflow scan</code> tries the EFI bootmeth before the script one, so with the fallback application on the ESP it would boot that instead of Gunyah. <code>EFI/Linux/uki.efi</code> stays, for the native boot by hand: <code>load scsi 0:&lt;ESP&gt; ${kernel_addr_r} EFI/Linux/uki.efi; bootefi ${kernel_addr_r}</code>.</li>
+    <li><strong><code>gunyah.img</code> is an arm64 Image.</strong> It starts with an arm64 Image header (<code>lemans/gunyah/head.S</code>) whose flags let <code>booti</code> run it in place. U-Boot enters it at EL2 with the MMU and caches off, the entry contract of a Linux kernel. Its first instruction branches 2&nbsp;MiB ahead, to Gunyah.</li>
+    <li><strong>Two stages in the hypervisor.</strong> Gunyah boots on all the cores and starts its <strong>resource manager</strong>, the root VM. The resource manager creates the HLOS VM from the HLOS device tree in <code>gunyah.img</code> and starts it at the Image, which runs in place at 0x184200000.</li>
+    <li><strong>FF-A only.</strong> BL31 runs <code>SPD=spmd SPMD_SPM_AT_SEL2=0</code> and OP-TEE <code>CFG_CORE_SEL1_SPMC=y</code>. Gunyah has no FF-A mediator: it passes the HLOS's FF-A calls (and its SiP SMCs) through to EL3 unchanged, so Linux reaches OP-TEE as FF-A endpoint&nbsp;0, as it would without a hypervisor.</li>
+    <li><strong>Consoles.</strong> Gunyah and the resource manager log on the GENI debug UART. The resource manager stops writing to it before the HLOS starts, and the HLOS drives the UART itself as <code>ttyMSM0</code> (with <code>earlycon</code>).</li>
+  </ul>
+
+  <h2 id="els">Exception levels, and the role of Gunyah</h2>
+  <p>An Armv8-A core runs each piece of software at an exception level (EL). Each level is more privileged than the one below and controls it. EL3 is the secure monitor, EL2 the hypervisor, EL1 an operating system kernel and EL0 its applications. The secure world has its own S-EL1 and S-EL0. The levels each boot stage runs at:</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Stage</th><th>EL on <code>main</code></th><th>EL on this branch</th><th>Stays resident</th></tr></thead>
+    <tbody>
+      <tr><td>XBL (Qualcomm)</td><td>secure, before the open firmware</td><td>the same</td><td>No</td></tr>
+      <tr><td>U-Boot SPL (<code>tz.mbn</code>)</td><td>EL3</td><td>EL3</td><td>No: it loads the uefi FIT and jumps to BL31</td></tr>
+      <tr><td>TF-A BL31</td><td>EL3, <code>SPD=opteed</code></td><td>EL3, <code>SPD=spmd</code> (the SPMD)</td><td>Yes: PSCI, SiP calls, the SPMD</td></tr>
+      <tr><td>OP-TEE OS</td><td>S-EL1, the OP-TEE SMC ABI</td><td>S-EL1, the FF-A SPMC</td><td>Yes</td></tr>
+      <tr><td>U-Boot proper</td><td>EL2</td><td>EL2</td><td>No</td></tr>
+      <tr><td>Gunyah hypervisor</td><td>&ndash;</td><td><strong>EL2</strong></td><td>Yes</td></tr>
+      <tr><td>Gunyah resource manager</td><td>&ndash;</td><td>EL1, in the root VM</td><td>Yes</td></tr>
+      <tr><td>Linux</td><td><strong>EL2</strong> (VHE; KVM available)</td><td><strong>EL1</strong>, in the HLOS VM</td><td>Yes</td></tr>
+      <tr><td>Buildroot user space</td><td>EL0</td><td>EL0</td><td>Yes</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<figure class="fig">
+<svg viewBox="0 0 1120 330" role="img" aria-label="Exception levels at runtime on main and on this branch">
+  <g font-size="12.5" text-anchor="middle">
+    <text x="330" y="26" font-size="13" font-weight="700" fill="#2c3e50">main: no hypervisor</text>
+    <text x="840" y="26" font-size="13" font-weight="700" fill="#2c3e50">features/lemans/hyp/gunyah</text>
+    <g text-anchor="start" font-weight="700" fill="#5c636e">
+      <text x="20" y="72">EL0</text>
+      <text x="20" y="132">EL1</text>
+      <text x="20" y="192">EL2</text>
+      <text x="20" y="252">S-EL1</text>
+      <text x="20" y="312">EL3</text>
+    </g>
+    <!-- main -->
+    <rect x="100" y="45" width="460" height="44" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+    <text x="330" y="72">Buildroot user space</text>
+    <rect x="100" y="105" width="460" height="44" rx="6" fill="#f6f7f9" stroke="#c7ccd1" stroke-dasharray="5 4"/>
+    <text x="330" y="132" fill="#6a7580">empty (KVM guests, if any)</text>
+    <rect x="100" y="165" width="460" height="44" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+    <text x="330" y="186" font-weight="700">Linux (VHE)</text>
+    <text x="330" y="201" fill="#a05545" font-size="11">owns EL2: KVM, the GIC, the timers</text>
+    <rect x="100" y="225" width="460" height="44" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+    <text x="330" y="246" font-weight="700">OP-TEE</text>
+    <text x="330" y="261" fill="#1f7a50" font-size="11">OP-TEE SMC ABI</text>
+    <rect x="100" y="285" width="460" height="40" rx="6" fill="#eef1f6" stroke="#64748b"/>
+    <text x="330" y="310" font-weight="700">TF-A BL31 · SPD=opteed</text>
+    <!-- branch -->
+    <rect x="610" y="45" width="490" height="44" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+    <text x="855" y="72">Buildroot user space</text>
+    <rect x="610" y="105" width="150" height="44" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+    <text x="685" y="126" font-weight="700">resource manager</text>
+    <text x="685" y="141" fill="#1d6fa5" font-size="11">root VM</text>
+    <rect x="775" y="105" width="325" height="44" rx="6" fill="#fdf2f0" stroke="#d08b7f"/>
+    <text x="937" y="126" font-weight="700">Linux (HLOS VM)</text>
+    <text x="937" y="141" fill="#a05545" font-size="11">identity-mapped IPA, PV time, virtual GIC</text>
+    <rect x="610" y="165" width="490" height="44" rx="6" fill="#eef7fb" stroke="#2980b9"/>
+    <text x="855" y="186" font-weight="700">Gunyah hypervisor</text>
+    <text x="855" y="201" fill="#1d6fa5" font-size="11">stage 2 · vCPUs · virtual GIC · PSCI · SMC filter (SiP + FF-A to EL3)</text>
+    <rect x="610" y="225" width="490" height="44" rx="6" fill="#eaf4ec" stroke="#2e9e6b"/>
+    <text x="855" y="246" font-weight="700">OP-TEE</text>
+    <text x="855" y="261" fill="#1f7a50" font-size="11">FF-A S-EL1 SPMC</text>
+    <rect x="610" y="285" width="490" height="40" rx="6" fill="#eef1f6" stroke="#64748b"/>
+    <text x="855" y="310" font-weight="700">TF-A BL31 · SPD=spmd (SPMD)</text>
+  </g>
+</svg>
+<figcaption><b>Figure 1.</b> The exception levels once the boot is done. On <code>main</code>, EL2 has no hypervisor, so Linux runs there. On this branch Gunyah holds EL2 and Linux is one of its VMs, at EL1. The firmware below EL2 is the same in both, except for the FF-A SPMC.</figcaption>
+</figure>
+
+  <p>What Gunyah does in this boot:</p>
+  <ul>
+    <li><strong>Stage-2 translation.</strong> Every access the HLOS makes goes through a stage-2 table that Gunyah owns. The HLOS gets all the DDR except Gunyah's 64&nbsp;MiB carve-out (0x180000000&ndash;0x184000000), identity mapped, and the SoC's MMIO. The carve-out holds the hypervisor, the resource manager and their heaps, and is out of the HLOS's reach from its CPUs.</li>
+    <li><strong>SMC filtering.</strong> Gunyah traps the HLOS's SMCs. It handles PSCI itself and passes only the SiP calls (Qualcomm SCM) and the FF-A calls through to EL3. That is why OP-TEE moved to the FF-A SPMC: the OP-TEE SMC ABI does not reach EL3 any more.</li>
+    <li><strong>Virtual CPU services.</strong> PSCI <code>CPU_ON</code>/<code>CPU_OFF</code> for the vCPUs (system reset and power-off go on to the firmware), the virtual GIC CPU interface with the SPIs passed through, the virtual timers and stolen-time PV (<code>arm-pv: using stolen time PV</code>).</li>
+    <li><strong>VM management.</strong> The resource manager, as the root VM, builds the HLOS from its device tree and owns the VM lifecycle. It is also where more VMs would be created.</li>
+  </ul>
+  <div class="callout warn"><span class="ct">A thin hypervisor, for now</span>Linux still owns almost every device and programs the SMMUs itself. Gunyah's practical value today is the protection of the carve-out from the CPUs and the control of the SMCs the HLOS can make, and being the base for more VMs.</div>
+
+  <h2 id="whynotel2">Why the open firmware no longer runs Linux at EL2</h2>
+  <p>On the stock Qualcomm firmware, Qualcomm's hypervisor (QHEE, itself a Gunyah build) holds EL2 and Linux runs at EL1. The open firmware of <code>main</code> ships no hypervisor. U-Boot proper is entered at EL2 by BL31 and hands EL2 on to whatever it boots, so Linux starts at EL2. Linux uses it as a VHE host: it runs its kernel at EL2, drives the GIC and timers directly, and offers KVM.</p>
+  <p>With Gunyah in the chain, EL2 has an owner again, and nothing changes in the firmware to make room for it:</p>
+  <ol class="steps">
+    <li><h4>U-Boot keeps the same contract</h4>U-Boot proper still runs at EL2 and still enters its payload as it enters a Linux kernel: at EL2, MMU and caches off, through an arm64 Image header. The firmware has no EL1 switch to make; Gunyah is the payload at EL2.</li>
+    <li><h4>Gunyah drops the HLOS to EL1</h4>Gunyah sets up the HLOS VM (stage 2, vCPUs, virtual GIC) and starts Linux at EL1, at 0x184200000. It is the same kernel <code>Image</code> as on <code>main</code>: an arm64 kernel boots at EL1 or EL2 and detects which.</li>
+    <li><h4>Gunyah provides what Linux used EL2 for</h4>PSCI, the GIC CPU interface, the timers and stolen time, and the SMC path to OP-TEE (FF-A pass-through). Linux finds them as a guest's services, and logs <code>kvm [1]: HYP mode not available</code>.</li>
+  </ol>
+  <p>The cost is KVM: the HLOS cannot host VMs of its own; it would ask the resource manager for them.</p>
+  <div class="callout key"><span class="ct">The <code>-el2</code> device tree still applies</span>The HLOS device tree is <code>lemans-evk-el2.dtb</code>. Its overlay, <code>lemans-el2.dtso</code>, gives Linux the SMMU streams of the remoteprocs and of the video firmware, and disables the GPU zap shader. Linux needs it whenever QHEE is not managing the SMMU, and this Gunyah does not manage it either. The name describes the firmware setup (no QHEE), not the EL Linux runs at.</div>
+
+  <h2 id="proscons">Gunyah in the boot chain: advantages and disadvantages</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Advantages</h3>
+      <ul>
+        <li><strong>An isolation boundary below Linux.</strong> Stage 2 keeps the HLOS's CPUs out of the hypervisor's carve-out; a compromised kernel cannot rewrite the layer that confines it.</li>
+        <li><strong>A narrower path to EL3.</strong> Only SiP and FF-A calls reach the secure monitor. The HLOS's view of EL3 shrinks to those, plus PSCI as Gunyah handles it.</li>
+        <li><strong>Closer to production.</strong> A hypervisor at EL2 and Linux at EL1 is the model of the stock Qualcomm software, so the drivers and the SMC paths run under the same conditions.</li>
+        <li><strong>The base for more VMs.</strong> The resource manager can create further VMs, isolated from the HLOS and from each other, for example for a separate trusted or real-time workload.</li>
+        <li><strong>Open source, built from source.</strong> The proprietary QHEE is replaced by a hypervisor that is reviewed, built and debugged here, with its log on the UART in <code>debug</code> builds.</li>
+        <li><strong>No firmware change.</strong> XBL, SPL and U-Boot are the same; Gunyah is a payload on the ESP, and the native UKI boot is still there by hand.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Disadvantages</h3>
+      <ul>
+        <li><strong>No KVM in Linux.</strong> EL2 belongs to Gunyah.</li>
+        <li><strong>Virtualisation overhead.</strong> Two-stage TLB walks, and trapped PSCI, GIC and SMC accesses.</li>
+        <li><strong>OP-TEE has to be the FF-A SPMC.</strong> The OP-TEE SMC ABI is not passed through, so U-Boot loses its OP-TEE driver and the firmware has to run the SPMD.</li>
+        <li><strong>No CPU idle states.</strong> Gunyah's lemans platform offers no PSCI power-down states, so the HLOS runs with <code>cpuidle.off=1</code>.</li>
+        <li><strong>Limited isolation today.</strong> The HLOS owns the devices and the SMMUs, so device DMA can still reach the carve-out, and Gunyah does not check the ownership of the memory in the FF-A sharing calls it passes through.</li>
+        <li><strong>Hardcoded memory map.</strong> The DDR banks are in both Gunyah's <code>boot.c</code> and <code>lemans.mk</code>; another memory size needs both changed.</li>
+        <li><strong>A heavier build and boot.</strong> A separate LLVM + musl toolchain (about 12&nbsp;GB), a longer build, a 222&nbsp;MiB <code>gunyah.img</code> on the ESP, a script boot instead of EFI, and a hypervisor and a resource manager to start before Linux.</li>
+        <li><strong>Not upstream.</strong> The lemans platforms of the hypervisor and the resource manager, and the TF-A SPMC commits, are on development branches.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="layout">The <code>gunyah.img</code> layout</h2>
+  <p><code>gunyah.img</code> is loaded at 0x180000000 (<code>GUNYAH_BASE</code>). Gunyah's <code>config/platform/lemans.conf</code> fixes the layout; <code>mkgunyah.py</code> follows it.</p>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Offset</th><th>Address</th><th>Content</th></tr></thead>
+    <tbody>
+      <tr><td><code>0</code></td><td><code>0x180000000</code></td><td>arm64 Image header (<code>head.S</code>); its <code>image_size</code> covers the whole image, so U-Boot keeps all of it reserved</td></tr>
+      <tr><td><code>0x200000</code></td><td><code>0x180200000</code></td><td><code>hypvm.bin</code> (<code>PLATFORM_LMA_BASE</code>)</td></tr>
+      <tr><td><code>0x800000</code></td><td><code>0x180800000</code></td><td>the root VM: the resource manager and its C runtime (<code>PLATFORM_ROOTVM_LMA_BASE</code>, 8&nbsp;MiB)</td></tr>
+      <tr><td><code>0x1000000</code></td><td><code>0x181000000</code></td><td>Gunyah's heaps and trace buffer, up to the end of the carve-out at 0x184000000</td></tr>
+      <tr><td><code>0x4000000</code></td><td><code>0x184000000</code></td><td>HLOS device tree (<code>HLOS_DT_BASE</code>)</td></tr>
+      <tr><td><code>0x4200000</code></td><td><code>0x184200000</code></td><td>HLOS <code>Image</code>, run in place (<code>HLOS_ENTRY_POINT</code>)</td></tr>
+      <tr><td>above the Image's <code>image_size</code>, 2&nbsp;MiB aligned</td><td></td><td>Buildroot initramfs</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The HLOS device tree is the EVK's <code>lemans-evk-el2.dtb</code>, with <code>/memory</code> set to the DDR banks (<code>GUNYAH_BANKS</code>) less the carve-out, <code>/chosen/bootargs</code> set to <code>GUNYAH_HLOS_CMDLINE</code>, and <code>/chosen/linux,initrd-{start,end}</code> pointing at the initramfs.</p>
+
+  <h2 id="hlos">How the HLOS is set up</h2>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>Resource</th><th>Under Gunyah</th></tr></thead>
+    <tbody>
+      <tr><td>Memory</td><td>All the RAM outside the carve-out, identity mapped.</td></tr>
+      <tr><td>Devices</td><td>The SoC's MMIO below 4&nbsp;GiB and the holes in the low DDR, identity mapped as Device memory. The resource manager places the HLOS's virtual devices, such as the PV time page, in the free IPA space above 4&nbsp;GiB.</td></tr>
+      <tr><td>Interrupts</td><td>SPIs up to 991 are passed through; the resource manager uses 992 and up for virtual IRQs.</td></tr>
+      <tr><td>SErrors</td><td>The HLOS handles them, since it owns the devices that raise them.</td></tr>
+      <tr><td>SMCs</td><td>SiP SMCs and FF-A calls pass through to EL3; PSCI is Gunyah's.</td></tr>
+      <tr><td>Console</td><td><code>ttyMSM0</code>, with <code>earlycon</code>, on the UART Gunyah and the resource manager log to first.</td></tr>
+      <tr><td>Reset and power-off</td><td>PSCI <code>SYSTEM_RESET</code>, <code>SYSTEM_RESET2</code> and <code>SYSTEM_OFF</code> go to the firmware.</td></tr>
+      <tr><td>Idle</td><td><code>cpuidle.off=1</code>: no PSCI power-down states.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="limits">Limitations</h2>
+  <ul>
+    <li>Gunyah does not check memory ownership on the FF-A memory sharing calls it passes through: the HLOS is trusted with them.</li>
+    <li>The HLOS drives the SMMUs, so device DMA is not confined away from the carve-out.</li>
+    <li>The HLOS takes all free RAM, so no memory is left for other VMs.</li>
+    <li>A board with another memory size needs <code>GUNYAH_BANKS</code> and Gunyah's <code>hyp/platform/soc_lemans/src/boot.c</code> changed.</li>
+    <li>A saved U-Boot environment keeps its own <code>bootcmd</code>; the default one runs <code>bootflow scan</code>.</li>
+    <li><code>flash-lava-test</code> rebuilds the plain UKI ESP, so it does not exercise Gunyah.</li>
+  </ul>
+
+  <h2 id="verify">Verification</h2>
+  <p>LAVA job 734819: <code>FLASH_LAVA_CONNECT=0 make flash-lava</code> runs <code>lemans/lava/flash-lava-gunyah.yaml</code>. It flashes the build, waits for the Buildroot login, and checks that Linux runs at EL1 with Gunyah's PV time and reached OP-TEE over FF-A. The UART log, shortened:</p>
+<pre><code>NOTICE:  BL31: v2.15.0(release):qcom-next-2.15-20260911-3-g063d0b922
+** Booting bootflow 'ufs_scsi.id0lun0.bootdev.part_1' with script
+Gunyah: loading /gunyah.img from scsi 0:1
+[HYP] Hypervisor cold boot, version: gunyah-ebd09b3 debug
+[RM]HLOS Mem Base : 184000000
+[RM]HLOS Mem Size : 27a800000
+[RM]Init completed, disabling UART
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd4b2]
+[    0.008419] arm-pv: using stolen time PV
+[HYP] secondary cpu (1) cold boot   ... up to (7)
+[    3.664557] ARM FF-A: Firmware version 1.2 found
+[    3.679463] kvm [1]: HYP mode not available
+[    4.832504] optee: revision 4.10 (9bcaec96)
+[    4.839251] optee: initialized driver
+buildroot login:</code></pre>
+  <p>All eight cores come up, the remoteprocs (CDSP0/1, GPDSP0/1) boot, and <code>/dev/tee0</code> is there. These kernel messages also appear, and are expected:</p>
+  <ul>
+    <li><code>ARM FF-A: Notification setup failed -95</code>: OP-TEE offers no FF-A notifications.</li>
+    <li><code>kvm [1]: HYP mode not available</code>: Linux runs at EL1, under Gunyah.</li>
+    <li><code>CPUidle PSCI: Failed to create psci-cpuidle device</code>: <code>cpuidle.off=1</code>.</li>
+  </ul>
+  <p><code>qcom_scm: failed to set download mode: -22</code> and <code>qseecom: scm call failed with error -5</code> are not yet compared with the native boot. The missing ath11k, Bluetooth and GPU firmware and <code>regulatory.db</code> come from the rootfs.</p>
+  <p>On the board:</p>
+<pre><code># the HLOS runs under Gunyah, at EL1
+dmesg | grep -E 'arm-pv|HYP mode'   # stolen time PV; HYP mode not available
+
+# OP-TEE over FF-A, passed through by Gunyah
+dmesg | grep -i -E 'arm_ffa|optee'
+ls /dev/tee0</code></pre>
+
+  <h2 id="glossary">Glossary</h2>
+<div class="tbl-scroll">
+<table>
+<thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><b>EL0&ndash;EL3</b></td><td>Arm exception levels: applications, OS kernel, hypervisor, secure monitor. S-EL1 and S-EL0 are the secure world's.</td></tr>
+<tr><td><b>VHE</b></td><td>Virtualization Host Extensions: they let a kernel such as Linux run at EL2 and host KVM guests.</td></tr>
+<tr><td><b>Stage 2</b></td><td>The second translation, from a VM's intermediate physical addresses (IPA) to physical addresses, controlled by the hypervisor.</td></tr>
+<tr><td><b>HLOS</b></td><td>High-level OS: here, Linux, as Gunyah's primary VM.</td></tr>
+<tr><td><b>Resource manager (RM)</b></td><td>Gunyah's root VM, which creates and manages the other VMs.</td></tr>
+<tr><td><b>QHEE</b></td><td>Qualcomm's proprietary hypervisor in the stock firmware.</td></tr>
+<tr><td><b>FF-A</b></td><td>Arm Firmware Framework for A-profile: the ABI between the normal world and secure partitions.</td></tr>
+<tr><td><b>SPMD / SPMC</b></td><td>SPM dispatcher (in TF-A, at EL3) and SPM core (here OP-TEE, at S-EL1) of the FF-A secure partition manager.</td></tr>
+<tr><td><b>SiP SMC</b></td><td>Silicon-provider SMC calls: here the Qualcomm SCM interface.</td></tr>
+</tbody>
+</table>
+</div>
+
+  <div class="rtd-prevnext">
+    <a href="index.html">← Back to index</a>
+    <span class="spacer"></span>
+    <a href="devel_lemans_security_dtpm_drtm_gunyah.html">dTPM + DRTM with Gunyah →</a>
+  </div>
+
+  </div><!-- /.drtm -->
+
+</main>
+<script src="_rtd.js"></script>
+</body>
+</html>
