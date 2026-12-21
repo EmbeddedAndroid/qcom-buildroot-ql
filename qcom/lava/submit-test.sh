@@ -61,7 +61,7 @@ for arg in "$@"; do
   [ -f "$file" ] || { echo "ERROR: $name: file not found: $file" >&2; exit 1; }
   grep -q "<${name}_URL>" "$TMP/job.yaml" || { echo "ERROR: the job has no <${name}_URL>" >&2; exit 1; }
   echo ">> [$n/$#] uploading $(basename "$file") ($name) ..."
-  mint="$(LAVA_URL="$LAVA_URL" CLAUDE_JSON="$CLAUDE_JSON" ${LAVA_TOKEN:+LAVA_TOKEN="$LAVA_TOKEN"} \
+  mint="$(LAVA_URL="$LAVA_URL" CLAUDE_JSON="$CLAUDE_JSON" LAVA_TOKEN="$TOK" \
           python3 "$HERE/mint_lava.py" "$(basename "$file")" "$(stat -c%s "$file")")"
   get_url="$(printf %s "$mint" | python3 -c 'import json,sys;print(json.load(sys.stdin)["get_url"])')"
   secret="$(printf %s "$mint" | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')"
