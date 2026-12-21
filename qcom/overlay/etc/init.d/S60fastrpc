@@ -46,7 +46,11 @@ start)
 	start_all
 	;;
 stop)
-	[ -f $FASTRPC_PIDFILE ] && kill $(cat $FASTRPC_PIDFILE) 2>/dev/null
+	# A waiter that timed out is gone and its PID may be in use again.
+	for p in $(cat $FASTRPC_PIDFILE 2>/dev/null); do
+		tr '\0' ' ' 2>/dev/null </proc/$p/cmdline |
+			grep -q 'S60fastrpc start' && kill $p 2>/dev/null
+	done
 	rm -f $FASTRPC_PIDFILE
 	kill $(pidof adsprpcd cdsprpcd sdsprpcd gdsprpcd) 2>/dev/null
 	;;
