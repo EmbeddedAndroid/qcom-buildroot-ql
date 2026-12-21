@@ -151,9 +151,8 @@ make flash-uki</pre>
       <span class="title">Or flash a board in the LAVA lab <span class="hint">: device type sm8750-mtp</span></span></div>
 <pre><span class="cmt"># loader + kernel, then boot to the Buildroot shell</span>
 make flash-lava
-<span class="cmt"># or with the test suite in the rootfs: flash and run pakala/lava/test-plan</span>
-make -j$(nproc) TEST=y
-make flash-lava-test</pre>
+<span class="cmt"># or rebuild the UKI with the test suite, flash it and run pakala/lava/test-plan</span>
+make -j$(nproc) flash-lava-test</pre>
   </div>
   <div class="section-head">
     <h2>Iterate on a single component</h2>

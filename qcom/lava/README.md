@@ -17,9 +17,9 @@ make flash-lava-test LAVA_TEST_BRANCH=my-branch LAVA_TEST_REPO=https://github.co
 The LAVA API token is `$LAVA_TOKEN`, or the `X-Lava-Token` header of the
 `lava` MCP server in `~/.claude.json` (`$CLAUDE_JSON`).
 
-`flash-lava-test` and `flash-lava-test-package` re-run make with `TEST=y`, so
-the rootfs has the packages of the plan's tests (`qcom/test.mk`, default
-`TEST=n`).
+`flash-lava-test` and `flash-lava-test-package` re-run make with `TEST=y` and
+build the UKI, so the rootfs has the packages of the plan's tests
+(`qcom/test.mk`, default `TEST=n`). The boot chain is packaged as built.
 
 ## Files
 

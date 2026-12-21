@@ -37,7 +37,7 @@ make -j$(nproc)                  # bootimage + efi
 make tz-qti-sign SECTOOLS=... QTI_SIGN_DIR=... CASS_CAPABILITY=... \
      QTI_SIGN_SERVER_URL=... QTI_SIGN_SERVER_PORT=...
 make flash-loader flash-kernel   # board in EDL on USB, or:
-make flash-lava-test             # a board in the LAVA lab (build with TEST=y first)</code></pre>
+make flash-lava-test             # a board in the LAVA lab (rebuilds efi.bin with TEST=y)</code></pre>
 
 <table>
   <tr><th>Output (<code>&lt;board&gt;/output/</code>)</th><th>Partition</th><th>What it is</th></tr>

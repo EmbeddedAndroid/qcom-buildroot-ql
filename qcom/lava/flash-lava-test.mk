@@ -10,8 +10,8 @@
 #
 # Targets:
 #   flash-lava-test          package, write the job, upload, submit, follow
-#                            (always built with TEST=y)
-#   flash-lava-test-package  the tarballs the job downloads
+#   flash-lava-test-package  the tarballs the job downloads, after building
+#                            $(LAVA_TEST_UKI_TARGET) with TEST=y
 #   flash-lava-test-job      only write the job ($(LAVA_TEST_JOB))
 #
 # Variables (board makefile; the ?= ones can be overridden on the command
@@ -30,6 +30,7 @@
 #   LAVA_TEST_FLASH_TARGET, LAVA_TEST_FLASH_TARBALL
 #                         the target that makes the flash tarball, and the
 #                         tarball
+#   LAVA_TEST_UKI_TARGET  the target that builds efi.bin (default: uki)
 #   LAVA_TEST_UKI_IMAGE, LAVA_TEST_UKI_DTB, LAVA_TEST_UKI_STUB,
 #   LAVA_TEST_UKI_INITRAMFS, LAVA_TEST_UKI_BOOTAA64
 #                         the UKI ingredients the job rebuilds the UKI from
@@ -46,6 +47,7 @@ LAVA_TEST_JOB       ?= $(LAVA_TEST_OUT)/$(PLATFORM)-flash-lava-test.yaml
 LAVA_TEST_JOB_NAME  ?= $(PLATFORM)-flash-lava-test
 LAVA_QDL_PATCH      ?= patch0.xml
 LAVA_PROMPTS        ?= '\n\# '
+LAVA_TEST_UKI_TARGET ?= uki
 
 LAVA_TEST_INGREDIENTS_DIR     = $(LAVA_TEST_OUT)/flash-lava-test-ingredients
 LAVA_TEST_INGREDIENTS_TARBALL = $(LAVA_TEST_OUT)/$(PLATFORM)-ukify-ingredients.tar.gz
@@ -88,7 +90,9 @@ flash-lava-test-job:
 # The job rebuilds the UKI on the LAVA worker from the ingredients packed
 # here, and writes it into a copy of the flash tarball.
 ifeq ($(TEST),y)
-flash-lava-test-package: $(LAVA_TEST_FLASH_TARGET)
+# The flash target only checks that efi.bin exists: run it afterwards.
+flash-lava-test-package: $(LAVA_TEST_UKI_TARGET)
+	$(MAKE) -f $(firstword $(MAKEFILE_LIST)) $(LAVA_TEST_FLASH_TARGET)
 	rm -rf $(LAVA_TEST_INGREDIENTS_DIR)
 	@mkdir -p $(LAVA_TEST_INGREDIENTS_DIR)
 	@for pair in "$(LAVA_TEST_UKI_IMAGE):vmlinuz.efi" \

@@ -658,6 +658,7 @@ LAVA_QDL_STORAGE        = $(FLASH_STORAGE)
 LAVA_QDL_RAWPROGRAM     = $(foreach l,$(FLASH_LAVA_LUNS),rawprogram$(l).xml)
 LAVA_QDL_PATCH          = $(foreach l,$(FLASH_LAVA_LUNS),patch$(l).xml)
 LAVA_TEST_FLASH_TARGET  = flash-lava-package
+LAVA_TEST_UKI_TARGET    = efi
 LAVA_TEST_FLASH_TARBALL = $(FLASH_LAVA_TARBALL)
 LAVA_TEST_UKI_IMAGE     = $(LINUX_IMAGE)
 LAVA_TEST_UKI_DTB       = $(LINUX_DTB)
